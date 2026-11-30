@@ -29,7 +29,10 @@ async function load(model, t, missing = [], eol = '\n') {
 // the plugin adds.
 async function added(plugin) {
   const calls = []
-  await plugin.setup({ skill: { transform: async fn => fn({ add: skill => calls.push(skill) }) } })
+  await plugin.setup({
+    skill: { transform: async fn => fn({ add: skill => calls.push(skill) }) },
+    command: { transform: async fn => fn({ add: () => {} }) },
+  })
   return calls
 }
 
@@ -65,6 +68,52 @@ test('registers every skill with its description and its content', async t => {
     assert.equal(calls[index].path, join(root, 'skills', skill.name, 'SKILL.md'))
     assert.equal(calls[index].content, '\nbody\n')
   }
+})
+
+async function commands(plugin, prompt = async () => {}) {
+  const calls = []
+  await plugin.setup({
+    skill: { transform: async fn => fn({ add: () => {} }) },
+    command: { transform: async fn => fn({ add: command => calls.push(command) }) },
+    session: { prompt },
+  })
+  return calls
+}
+
+test('registers namespaced slash commands only for command-enabled skills', async t => {
+  const { plugin } = await load(MODEL, t)
+  const registered = await commands(plugin)
+  assert.deepEqual(registered.map(({ name, description }) => ({ name, description })), [
+    { name: 'vibekit:alpha', description: MODEL.skills[0].description },
+  ])
+})
+
+test('slash commands preserve intent, attachments, session and delivery', async t => {
+  const { plugin } = await load(MODEL, t)
+  const sent = []
+  const [command] = await commands(plugin, async input => { sent.push(input) })
+  for (const delivery of ['steer', 'queue']) {
+    for (const text of ['add a dark mode toggle', '']) {
+      const prompt = { text, files: [{ uri: 'file:///project/example.txt' }], skills: ['beta'], agents: [] }
+      await command.execute({ sessionID: 'session-test', prompt, delivery })
+      assert.deepEqual(sent.at(-1), {
+        ...prompt,
+        sessionID: 'session-test',
+        text: text + '\n\nInvoke the `alpha` skill and follow it exactly. Use the user intent above.',
+        delivery,
+      })
+      assert.equal(prompt.text, text)
+    }
+  }
+})
+
+test('slash commands propagate prompt failures', async t => {
+  const { plugin } = await load(MODEL, t)
+  const error = new Error('prompt rejected')
+  const [command] = await commands(plugin, async () => { throw error })
+  await assert.rejects(command.execute({
+    sessionID: 'session-test', prompt: { text: 'intent' }, delivery: 'steer',
+  }), error)
 })
 
 // Git for Windows checks files out with CRLF by default.
@@ -112,6 +161,7 @@ async function hooked(plugin) {
   const hook = kind => async (name, fn) => { handlers[`${kind}.${name}`] = fn }
   await plugin.setup({
     skill: { transform: async fn => fn({ add: () => {} }) },
+    command: { transform: async fn => fn({ add: () => {} }) },
     session: { hook: hook('session') },
     tool: { hook: hook('tool') },
     permission: { hook: hook('permission') },

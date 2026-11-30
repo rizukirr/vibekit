@@ -24,6 +24,8 @@ This form is available once vibekit is published to the repository's default bra
 
 ## Verify
 
+Type `/vibekit:` in the prompt to see the slash commands: `/vibekit:quick`, `/vibekit:vibe`, `/vibekit:repl` and `/vibekit:retro`. Each command invokes its skill with your input, preserving attachments. If the menu is stale, run `/reload`.
+
 Run `opencode reload`, then check that the skills are registered. From your project directory:
 
 ```
