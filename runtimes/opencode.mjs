@@ -22,6 +22,7 @@ const SKILLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..
 const LIST = [
 ${list}
 ]
+const COMMANDS = ${JSON.stringify(model.skills.filter(skill => skill.command).map(({ name, description }) => ({ name, description })))}
 const START = ${JSON.stringify(startSkills(model))}
 const startText = ${startText.toString()}
 
@@ -35,6 +36,23 @@ export default {
     await ctx.skill.transform(draft => {
       for (const { name, description } of LIST) {
         draft.add({ id: name, name, description, path: path.join(SKILLS, name, 'SKILL.md'), content: body(name) })
+      }
+    })
+
+    await ctx.command.transform(draft => {
+      for (const { name, description } of COMMANDS) {
+        draft.add({
+          name: ${JSON.stringify(model.config.name + ':')} + name,
+          description,
+          execute: async ({ sessionID, prompt, delivery }) => {
+            await ctx.session.prompt({
+              ...prompt,
+              sessionID,
+              text: prompt.text + '\\n\\nInvoke the \`' + name + '\` skill and follow it exactly. Use the user intent above.',
+              delivery,
+            })
+          },
+        })
       }
     })
 
@@ -81,6 +99,8 @@ function installDoc(config) {
     '```',
     '',
     '## Verify',
+    '',
+    `Type \`/${config.name}:\` in the prompt to see the slash commands: \`/${config.name}:quick\`, \`/${config.name}:vibe\`, \`/${config.name}:repl\` and \`/${config.name}:retro\`. Each command invokes its skill with your input, preserving attachments. If the menu is stale, run \`/reload\`.`,
     '',
     'Run `opencode reload`, then check that the skills are registered. From your project directory:',
     '',
