@@ -41,11 +41,14 @@ On the normal flow, invoke `brainstorm` with the intent. On `repl`, invoke `repl
 
 Invoke `decide`. Then do brainstorm's thinking without the user and without files: trace every file the change touches, form the one challenge to the framing, and pick the laziest approach on `lazy`'s ladder that meets the request. Every question brainstorm would ask, you answer by `decide`.
 
-No spec file, no plan file, no subagents, no decision log.
+No spec file, no plan file, no decision log, and no subagent that writes.
 
-Print one line and keep going without waiting:
+You read alone by default. A subagent starts from a fresh context, so it costs far more than the few files it would read. Send read-only subagents only when the reading is large and splits into two or more separate areas, each needing several files or outside docs. Give each one area and a cheap model, tell it to change nothing and return a short summary, and dispatch them all at once in the background. On a runtime that cannot run subagents at once, read the areas one after another yourself.
+
+Print two lines and keep going without waiting:
 
 > Reading: <goal>. Smallest change: <change>.
+> Parallel: <the areas sent to readers> | n/a: <why one reader is enough>
 
 ## 3. Build in units
 
@@ -56,6 +59,8 @@ Build one thing a user could see or use at a time, at most 3. After each one, ru
 Find the one fact the change relies on, and prove it by running something: a test, a script that calls the real code, or the app itself. "It compiles" and "I read it" do not count.
 
 Non-trivial logic leaves one runnable check behind, and you run it.
+
+Checks that do not depend on each other, such as the tests and the linter, run side by side as background commands. Wait for all of them before the close.
 
 If nothing can run, say so, and do not claim the work is done.
 
