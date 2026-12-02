@@ -13,7 +13,7 @@ A vibekit run carries one spec and one plan. A goal too large for one spec has t
 ## Goals
 
 1. A new skill `skills/multi-tasks/SKILL.md` exists with frontmatter `name: multi-tasks`, `gate: none`, `command: true` and the trigger `Invoked explicitly as a slash command, never fires on its own`. Observable: the file has those values, and after `npm run generate` a `multi-tasks` row exists in the `CLAUDE.md` trigger table and `commands/multi-tasks.toml` exists.
-2. The skill asks the two start questions. Observable: `skills/multi-tasks/SKILL.md` contains the task cap choices `3`, `5`, `10` and `no limit` with 5 as the default, and the landing question with these four options verbatim:
+2. The skill asks the two start questions. Observable: `skills/multi-tasks/SKILL.md` contains the task cap choices `3`, `5 (default)` and `Other (you describe: any number, or no limit)`, and the landing question with these four options verbatim:
    - `1. The lead merges every task into its own branch. You get one branch to review. (default)`
    - `2. Each helper opens its own pull request. The lead only reports. You review and merge them.`
    - `3. Each helper opens its own pull request, and the lead merges them into main, fixing conflicts along the way.`
@@ -45,7 +45,7 @@ Pushback: a helper agent cannot start its own helpers on Claude Code (an experim
 ### Start
 
 1. Invoke `decide`. Add `.vibe-worktrees/` to `.git/info/exclude`. Start the log at `.vibe-worktrees/<topic>.decisions.tsv`.
-2. Ask the user both start questions in one message, task cap and landing option, defaults 5 and 1. Their answers are settled for the run. A landing answer of 2, 3 or 4 is the user's explicit permission for the pushes, pull requests and merges it names, and nothing beyond them.
+2. Ask the user both start questions in one message, task cap (3, 5 or other) and landing option, defaults 5 and 1. An other cap is the number the user gives, or no limit. Their answers are settled for the run. A landing answer of 2, 3 or 4 is the user's explicit permission for the pushes, pull requests and merges it names, and nothing beyond them.
 
 ### Split and the go
 
