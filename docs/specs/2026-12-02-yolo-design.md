@@ -1,7 +1,7 @@
 ---
 title: yolo
 date: 2026-12-02
-status: draft
+status: approved
 ---
 
 # yolo: Design
