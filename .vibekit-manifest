@@ -9,6 +9,7 @@
 AGENTS.md
 CLAUDE.md
 README.md
+commands/multi-tasks.toml
 commands/quick.toml
 commands/repl.toml
 commands/retro.toml

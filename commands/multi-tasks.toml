@@ -1,0 +1,7 @@
+description = "Use when the user types /vibekit:multi-tasks: splits a goal too large for one plan into tasks, shows one summary and waits for a go, then runs each task as its own headless session through the whole pipeline, lands them in order, and ends with a summary and a cleanup block, with no human input after the go."
+
+prompt = """
+Invoke the `multi-tasks` skill and follow it exactly.
+
+User intent: {{args}}
+"""
