@@ -238,3 +238,18 @@ None. The user takes it from the closing summary.
 - [x] Step 5: Run `npm run generate`
 - [x] Step 6: Run `npm run check && npm test`
 - [x] Step 7: Commit with message `feat(multi-tasks): name multi-tasks as a caller of decide and brainstorm`
+
+### Task 3: Keep a task session in its own worktree → verify: `bash -c 'f=skills/multi-tasks/SKILL.md; grep -qF "This directory is already your run" "$f" && grep -qF "skip repl" "$f" && grep -qF "<main repository>/.vibe-worktrees/<topic>-task-<N>.resume.md" "$f" && ! grep -qF "in this directory. The user" "$f" && ! grep -nP "\x{2014}|\x{2013}|;|[\x{2018}\x{2019}\x{201C}\x{201D}]" "$f" && npm run check && npm test'`
+
+**Blocked by:** Task 1
+
+**Files:**
+- Modify: `skills/multi-tasks/SKILL.md` (the session prompt block in section 5)
+
+- [ ] Step 1: In `skills/multi-tasks/SKILL.md`, replace the line inside the session prompt code block:
+  `Invoke the vibekit repl skill with the task above, in this directory. The user's go is already given: print the summary and continue without waiting. Never wait for a person. If retro fires, take its recommended suggestion as the user's pick, and write a check into its spec without planning it. Keep the decision log at .vibe-worktrees/<topic>-task-<N>.decisions.tsv in the main repository. End with repl's report.`
+  with:
+  `Invoke the vibekit repl skill with the task above. This directory is already your run's worktree, on branch multi-tasks/<topic>-task-<N>: skip repl's set up step, create no other worktree or branch, and commit everything here. The user's go is already given: print the summary and continue without waiting. Never wait for a person. If retro fires, take its recommended suggestion as the user's pick, and write a check into its spec without planning it. Keep the decision log at <main repository>/.vibe-worktrees/<topic>-task-<N>.decisions.tsv and write any resume note to <main repository>/.vibe-worktrees/<topic>-task-<N>.resume.md. End with repl's report.`
+- [ ] Step 2: Directly after that code block's closing fence, in the paragraph starting `With option 2 or 3, append:`, add nothing. Instead, add one new sentence at the end of the paragraph that starts `The session prompt carries the task sentence`: ` Fill <main repository> with the absolute path of the repository root.`
+- [ ] Step 3: Run `npm run check && npm test`
+- [ ] Step 4: Commit with message `fix(multi-tasks): keep each task session in the worktree the lead made`
