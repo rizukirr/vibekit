@@ -9,6 +9,7 @@ export const id = 'core'
 const FILES = [
   '.claude-plugin/',
   '.codex-plugin/',
+  'bin/install.mjs',
   'commands/',
   'hooks/',
   'skills/',
@@ -32,6 +33,7 @@ export function emit(model) {
     repository: config.repository,
     keywords: config.keywords,
     engines: config.npm.engines,
+    bin: { vibekit: 'bin/install.mjs' },
     scripts: config.npm.scripts,
     files: [...new Set([...FILES, ...ships])].sort(),
     publishConfig: config.npm.publishConfig,

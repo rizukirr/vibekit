@@ -58,7 +58,13 @@ Skills are discovered by globbing `skills/*/SKILL.md`. There is no registry anyw
 
 ## Install
 
-Each runtime installs separately. Installing for one does not affect any other.
+```
+npx @rizukirr/vibekit
+```
+
+This finds every supported runtime on your PATH, lists them, and installs vibekit into all of them except the ones you skip. It runs each runtime's own install command, the same ones listed below. Use `--yes` to skip the question, or `--skip codex,pi` to leave runtimes out without being asked.
+
+To install by hand instead, use the commands below. Each runtime installs separately. Installing for one does not affect any other.
 
 **Claude Code**
 
@@ -78,13 +84,13 @@ Verify with `codex plugin list`.
 
 **opencode**
 
-Requires opencode v2. Add it to the `plugin` array in your `opencode.json`:
+Requires opencode v2.
 
-```json
-{
-  "plugin": ["vibekit@git+https://github.com/rizukirr/vibekit.git"]
-}
 ```
+opencode plugin add "vibekit@git+https://github.com/rizukirr/vibekit.git"
+```
+
+This adds it to the `plugins` array in your global `opencode.json`.
 
 Verify with `opencode plugin list`, which shows a row with ID `vibekit`. `.opencode/INSTALL.md` has a second check that the skills registered.
 
