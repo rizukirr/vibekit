@@ -19,7 +19,7 @@
 - Create: `commands/multi-tasks.toml` (generated)
 - Modify: `CLAUDE.md`, `AGENTS.md`, `rules/AGENTS.md`, `README.md`, `.opencode/plugins/vibekit.js`, `.vibekit-manifest` (generated)
 
-- [ ] Step 1: Create `skills/multi-tasks/SKILL.md` with exactly this content. The log header row in section 1 is separated by tab characters.
+- [x] Step 1: Create `skills/multi-tasks/SKILL.md` with exactly this content. The log header row in section 1 is separated by tab characters.
 
 ~~~~markdown
 ---
@@ -208,9 +208,9 @@ A task that was set aside keeps its worktree and branch: list them commented out
 None. The user takes it from the closing summary.
 ~~~~
 
-- [ ] Step 2: Run `npm run generate`
-- [ ] Step 3: Run `npm run check && npm test`
-- [ ] Step 4: Commit with message `feat(multi-tasks): run each task as its own session and land them in order`
+- [x] Step 2: Run `npm run generate`
+- [x] Step 3: Run `npm run check && npm test`
+- [x] Step 4: Commit with message `feat(multi-tasks): run each task as its own session and land them in order`
 
 ### Task 2: Name multi-tasks where callers are listed → verify: `bash -c 'grep -q "^trigger: Loaded by repl, quick or multi-tasks" skills/decide/SKILL.md && grep -q "^trigger: Escalated by quick, or invoked by vibe, repl or multi-tasks" skills/brainstorm/SKILL.md && grep -qF "In a \`repl\`, \`quick\` or \`multi-tasks\` run" skills/decide/SKILL.md && grep -q "multi-tasks" runtimes/opencode.mjs && grep -q "vibekit:multi-tasks" .opencode/INSTALL.md && grep -q "/vibekit:multi-tasks" README.md && npm run check && npm test'`
 
