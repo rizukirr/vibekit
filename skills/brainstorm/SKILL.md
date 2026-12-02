@@ -1,7 +1,7 @@
 ---
 name: brainstorm
-description: "Use when quick's gate trips and the user picks the normal flow, or when vibe or repl hands off an intent. Hard gate, no code before an approved design."
-trigger: Escalated by quick, or invoked by vibe or repl
+description: "Use when quick's gate trips and the user picks the normal flow, or when vibe, repl or multi-tasks hands off an intent. Hard gate, no code before an approved design."
+trigger: Escalated by quick, or invoked by vibe, repl or multi-tasks
 gate: hard
 ---
 

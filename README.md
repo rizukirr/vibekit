@@ -26,7 +26,7 @@ opencode needs v2. To check that its skills loaded, use the check in [.opencode/
 
 ## How it works
 
-Most requests go through `quick`. It checks how big the request is, thinks the design through, builds it, and ends by showing the check it ran. If the request is too big for one go, such as a new dependency, a change to login or stored data, or more than 3 features, `quick` asks whether to use the full pipeline or `repl`, which plans on its own and builds after one go-ahead.
+Most requests go through `quick`. It checks how big the request is, thinks the design through, builds it, and ends by showing the check it ran. If the request is too big for one go, such as a new dependency, a change to login or stored data, or more than 3 features, `quick` asks whether to use the full pipeline or `repl`, which plans on its own and builds after one go-ahead. For a goal too big for one plan, `/vibekit:multi-tasks` splits it into tasks, runs each one as its own session, and lands them in order after one go-ahead.
 
 The full pipeline starts with `/vibekit:vibe`:
 
@@ -50,9 +50,9 @@ Two rules hold everywhere. A check with no output to show did not happen. A valu
 <!-- vibekit:generated:skill-list -->
 | Skill | What it does | Gate |
 |---|---|---|
-| `brainstorm` | Use when quick's gate trips and the user picks the normal flow, or when vibe or repl hands off an intent. Hard gate, no code before an approved design. | hard |
+| `brainstorm` | Use when quick's gate trips and the user picks the normal flow, or when vibe, repl or multi-tasks hands off an intent. Hard gate, no code before an approved design. | hard |
 | `debug` | Use when a check fails: a red test, a broken build, a failed clause, or a bug you can point at. Finds a root cause and gets it refuted before anything is fixed. Diagnosis is the product. This skill never edits. | hard |
-| `decide` | Loaded by repl or quick: answers every question a skill would put to the user during a run without the user. Settled answers are followed, one-way doors pause, experiments settle what they can, and two-way doors are decided and logged. | none |
+| `decide` | Loaded by repl, quick or multi-tasks: answers every question a skill would put to the user during a run without the user. Settled answers are followed, one-way doors pause, experiments settle what they can, and two-way doors are decided and logged. | none |
 | `exec` | Use when a plan is approved and implementation has not started: dispatches one fresh subagent per task, runs each task's verify clause, and routes failures back instead of repairing them. One task, one commit. | hard |
 | `lazy` | Use at the start of any coding work: writing, adding, refactoring, fixing, designing. The laziness ladder, stdlib and native features before new code, one line before fifty. Stays on after. | none |
 | `multi-tasks` | Use when the user types /vibekit:multi-tasks: splits a goal too large for one plan into tasks, shows one summary and waits for a go, then runs each task as its own headless session through the whole pipeline, lands them in order, and ends with a summary and a cleanup block, with no human input after the go. | none |

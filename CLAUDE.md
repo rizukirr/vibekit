@@ -7,9 +7,9 @@ Guardrailed vibe-coding pipeline. Skills auto-trigger at their trigger points.
 <!-- vibekit:generated:trigger-table -->
 | Trigger condition | Skill | Gate |
 |---|---|---|
-| Escalated by quick, or invoked by vibe or repl | `brainstorm` | hard |
+| Escalated by quick, or invoked by vibe, repl or multi-tasks | `brainstorm` | hard |
 | A check failed: verify returned not ready on a failed check, an exec clause failed, or a failure was reported | `debug` | hard |
-| Loaded by repl or quick at the start of its run, never fires on its own | `decide` | none |
+| Loaded by repl, quick or multi-tasks at the start of its run, never fires on its own | `decide` | none |
 | Plan approved, implementation not yet started | `exec` | hard |
 | First moment of any coding work, invoke once, then it stays on | `lazy` | none |
 | Invoked explicitly as a slash command, never fires on its own | `multi-tasks` | none |
