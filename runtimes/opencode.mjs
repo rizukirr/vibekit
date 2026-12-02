@@ -98,7 +98,7 @@ function installDoc(config) {
     '',
     '## Verify',
     '',
-    `Type \`/${config.name}:\` in the prompt to see the slash commands: \`/${config.name}:quick\`, \`/${config.name}:vibe\`, \`/${config.name}:repl\`, \`/${config.name}:multi-tasks\` and \`/${config.name}:retro\`. Each command invokes its skill with your input, preserving attachments. If the menu is stale, run \`/reload\`.`,
+    `Type \`/${config.name}:\` in the prompt to see the slash commands: \`/${config.name}:quick\`, \`/${config.name}:vibe\`, \`/${config.name}:repl\` and \`/${config.name}:retro\`. Each command invokes its skill with your input, preserving attachments. If the menu is stale, run \`/reload\`.`,
     '',
     'Run `opencode reload`, then check that the skills are registered. From your project directory:',
     '',
