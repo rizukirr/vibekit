@@ -26,6 +26,8 @@ A helper started with a runtime's agent tool cannot start helpers of its own, an
 
 Codex's default sandbox makes `.git` read-only, so a task session there needs the sandbox off. Add the model flag your runtime needs if its default model is not available.
 
+Put the prompt right after `-p`, before any other flag. Claude Code's `--allowedTools` takes a list and reads anything after it as one more tool name.
+
 ## 1. Start
 
 1. Invoke `decide`. It stays on for the rest of the run.
