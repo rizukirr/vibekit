@@ -22,6 +22,9 @@
   "engines": {
     "node": ">=24"
   },
+  "bin": {
+    "vibekit": "bin/install.mjs"
+  },
   "scripts": {
     "generate": "node bin/generate.mjs",
     "check": "node bin/generate.mjs --check",
@@ -40,6 +43,7 @@
     "CLAUDE.md",
     "LICENSE",
     "README.md",
+    "bin/install.mjs",
     "commands/",
     "hooks.json",
     "hooks/",
