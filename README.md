@@ -92,7 +92,7 @@ opencode plugin add "vibekit@git+https://github.com/rizukirr/vibekit.git"
 
 This adds it to the `plugins` array in your global `opencode.json`.
 
-Verify with `opencode plugin list`, which shows a row with ID `vibekit`. `.opencode/INSTALL.md` has a second check that the skills registered.
+Verify with the skill check in `.opencode/INSTALL.md`. `opencode plugin list` can print `No plugins found` while the plugin is loaded.
 
 **Antigravity (`agy`)**
 
@@ -118,9 +118,11 @@ pi install git:github.com/rizukirr/vibekit
 | Codex | `runtimes/codex.mjs` | installed and listed as enabled by `codex plugin list`, against codex-cli 0.147.0 |
 | opencode | `runtimes/opencode.mjs` | plugin loaded from `.opencode/plugins/` by `opencode plugin list` and all skills listed by `opencode api skill.list`, against opencode 2.0.26 |
 | Antigravity | `runtimes/antigravity.mjs` | installed with `agy plugin install`, a print-mode session confirmed the auto-trigger map was in context and reproduced a table row, and the CLI log showed no skill parse failures, against agy 1.1.20 |
-| Pi | `runtimes/pi.mjs` | not verified, tool not installed |
+| Pi | `runtimes/pi.mjs` | installed with `pi install` and listed by `pi list`, against pi 1.6.0. No session has confirmed the skills load. |
 
-Three runtimes were probed against the real CLI and one was not. That distinction is kept per row because unit tests assert what we decided to emit, which says nothing about whether a host accepts it. That gap hid four integration defects until they were probed.
+`npx @rizukirr/vibekit --yes` was run against all five real CLIs with a throwaway home folder, and each install exited 0: Claude Code 2.1.334, codex-cli 0.172.0, opencode 2.4.3, agy 1.5.21 and pi 1.6.0. Each runtime's install command also exited 0 when run a second time.
+
+Four runtimes were checked beyond install, in CI or against the real CLI, and Pi was only installed. That distinction is kept per row because unit tests assert what we decided to emit, which says nothing about whether a host accepts it. That gap hid four integration defects until they were probed.
 
 ## Evals
 
