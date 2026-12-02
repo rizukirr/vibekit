@@ -223,18 +223,18 @@ None. The user takes it from the closing summary.
 - Modify: `README.md:29`
 - Modify: `CLAUDE.md`, `AGENTS.md`, `rules/AGENTS.md`, `README.md`, `.opencode/plugins/vibekit.js`, `.opencode/INSTALL.md`, `.vibekit-manifest` (generated)
 
-- [ ] Step 1: In `skills/decide/SKILL.md`, make these replacements:
+- [x] Step 1: In `skills/decide/SKILL.md`, make these replacements:
   - line 3: `description: "Loaded by repl or quick:` becomes `description: "Loaded by repl, quick or multi-tasks:`
   - line 4: `trigger: Loaded by repl or quick at the start of its run, never fires on its own` becomes `trigger: Loaded by repl, quick or multi-tasks at the start of its run, never fires on its own`
   - line 11: `In a \`repl\` or \`quick\` run, nobody is there to ask.` becomes `In a \`repl\`, \`quick\` or \`multi-tasks\` run, nobody is there to ask.`
   - line 13: `This skill applies only inside a \`repl\` or \`quick\` run.` becomes `This skill applies only inside a \`repl\`, \`quick\` or \`multi-tasks\` run.`
   - line 36: `run as written in every \`repl\` run, however small the change looks. This door applies to \`repl\` only.` becomes `run as written in every \`repl\` and \`multi-tasks\` run, however small the change looks. This door applies to \`repl\` and \`multi-tasks\` only.`
   - line 67: `is one row in \`repl\`'s decision log:` becomes `is one row in the decision log of \`repl\` or \`multi-tasks\`:`
-- [ ] Step 2: In `skills/brainstorm/SKILL.md`:
+- [x] Step 2: In `skills/brainstorm/SKILL.md`:
   - line 3: `or when vibe or repl hands off an intent.` becomes `or when vibe, repl or multi-tasks hands off an intent.`
   - line 4: `trigger: Escalated by quick, or invoked by vibe or repl` becomes `trigger: Escalated by quick, or invoked by vibe, repl or multi-tasks`
-- [ ] Step 3: In `runtimes/opencode.mjs` line 101, `` \`/${config.name}:repl\` and \`/${config.name}:retro\` `` becomes `` \`/${config.name}:repl\`, \`/${config.name}:multi-tasks\` and \`/${config.name}:retro\` ``.
-- [ ] Step 4: In `README.md` line 29, append one sentence to the end of the paragraph: ` For a goal too big for one plan, \`/vibekit:multi-tasks\` splits it into tasks, runs each one as its own session, and lands them in order after one go-ahead.`
-- [ ] Step 5: Run `npm run generate`
-- [ ] Step 6: Run `npm run check && npm test`
-- [ ] Step 7: Commit with message `feat(multi-tasks): name multi-tasks as a caller of decide and brainstorm`
+- [x] Step 3: In `runtimes/opencode.mjs` line 101, `` \`/${config.name}:repl\` and \`/${config.name}:retro\` `` becomes `` \`/${config.name}:repl\`, \`/${config.name}:multi-tasks\` and \`/${config.name}:retro\` ``.
+- [x] Step 4: In `README.md` line 29, append one sentence to the end of the paragraph: ` For a goal too big for one plan, \`/vibekit:multi-tasks\` splits it into tasks, runs each one as its own session, and lands them in order after one go-ahead.`
+- [x] Step 5: Run `npm run generate`
+- [x] Step 6: Run `npm run check && npm test`
+- [x] Step 7: Commit with message `feat(multi-tasks): name multi-tasks as a caller of decide and brainstorm`
