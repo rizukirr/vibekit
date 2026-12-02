@@ -14,13 +14,11 @@ Replace `/path/to/local/vibekit` with the absolute path to your checkout, with f
 
 ## Git repository
 
-This form is available once vibekit is published to the repository's default branch:
-
-```json
-{
-  "plugin": ["vibekit@git+https://github.com/rizukirr/vibekit.git"]
-}
 ```
+opencode plugin add "vibekit@git+https://github.com/rizukirr/vibekit.git"
+```
+
+This adds it to the `plugins` array of your global `opencode.json`. opencode 2.4.3 loads the entry under `plugins` or `plugin`, so a hand edit with either key also works.
 
 ## Verify
 
