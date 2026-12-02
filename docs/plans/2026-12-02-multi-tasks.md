@@ -10,7 +10,7 @@
 - No shipped file names an outside source.
 - Run limits: at most 3 verify rounds, at most $0 on paid runs.
 
-### Task 1: Add the multi-tasks skill → verify: `bash -c 'f=skills/multi-tasks/SKILL.md; for t in "name: multi-tasks" "gate: none" "command: true" "Invoked explicitly as a slash command, never fires on its own" "no limit" "5 (default)" "1. The lead merges every task into its own branch. You get one branch to review. (default)" "2. Each helper opens its own pull request. The lead only reports. You review and merge them." "3. Each helper opens its own pull request, and the lead merges them into main, fixing conflicts along the way." "4. Other (you describe what the agent should do)" decide brainstorm exec verify debug retro "at most 3" ".vibe-worktrees/<topic>.decisions.tsv" "multi-tasks/<topic>" go "git worktree remove" "git branch -d" "git rm --cached" done partial paused; do grep -qF -- "$t" "$f" || { echo "missing: $t"; exit 1; }; done; ! grep -nP "\x{2014}|\x{2013}|;|[\x{2018}\x{2019}\x{201C}\x{201D}]" "$f"; grep -q multi-tasks CLAUDE.md && test -f commands/multi-tasks.toml && npm run check && npm test'`
+### Task 1: Add the multi-tasks skill → verify: `bash -c 'f=skills/multi-tasks/SKILL.md; for t in "name: multi-tasks" "gate: none" "command: true" "Invoked explicitly as a slash command, never fires on its own" "5 (default)" "Other (you describe: any number, or no limit)" "1. The lead merges every task into its own branch. You get one branch to review. (default)" "2. Each helper opens its own pull request. The lead only reports. You review and merge them." "3. Each helper opens its own pull request, and the lead merges them into main, fixing conflicts along the way." "4. Other (you describe what the agent should do)" decide brainstorm exec verify debug retro "at most 3" ".vibe-worktrees/<topic>.decisions.tsv" "multi-tasks/<topic>" go "git worktree remove" "git branch -d" "git rm --cached" done partial paused; do grep -qF -- "$t" "$f" || { echo "missing: $t"; exit 1; }; done; ! grep -nP "\x{2014}|\x{2013}|;|[\x{2018}\x{2019}\x{201C}\x{201D}]" "$f"; grep -q multi-tasks CLAUDE.md && test -f commands/multi-tasks.toml && npm run check && npm test'`
 
 **Blocked by:** none
 
@@ -44,7 +44,10 @@ You are the lead. You split the goal, dispatch helpers, run the pipeline for eac
 4. Ask both start questions in one message, word for word, and wait for the reply:
 
 ```
-How many tasks can this run build? 3, 5 (default), 10, or no limit.
+How many tasks can this run build?
+- 3
+- 5 (default)
+- Other (you describe: any number, or no limit)
 
 When a task is finished, what should happen to it?
 1. The lead merges every task into its own branch. You get one branch to review. (default)
@@ -61,7 +64,7 @@ Invoke `brainstorm` with the goal and answer everything through `decide`, as `re
 
 A task is one thing a user could see or use, small enough for one spec and one plan. For each task, name the tasks it waits for. A task waits for another when it needs a file, an interface or a passing check the other produces.
 
-With more tasks than the cap, this run takes the first tasks in dependency order up to the cap. Write the rest to `.vibe-worktrees/<topic>.next.md`, each in one sentence with what it waits for, as the goal of the next run. Never fold two tasks into one to fit the cap. With no limit, this run takes every task.
+With more tasks than the cap, this run takes the first tasks in dependency order up to the cap. Write the rest to `.vibe-worktrees/<topic>.next.md`, each in one sentence with what it waits for, as the goal of the next run. Never fold two tasks into one to fit the cap. An other answer sets the cap to the number the user gave, and with no limit this run takes every task.
 
 Log the split, with one row per task.
 
