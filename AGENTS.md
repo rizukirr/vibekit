@@ -13,6 +13,7 @@ invoked by following the named workflow.
 | Loaded by repl or quick at the start of its run, never fires on its own | `decide` | none |
 | Plan approved, implementation not yet started | `exec` | hard |
 | First moment of any coding work, invoke once, then it stays on | `lazy` | none |
+| Invoked explicitly as a slash command, never fires on its own | `multi-tasks` | none |
 | Before the first text of the session is written, whether prose or a file, invoke once, then it stays on | `plain` | none |
 | Spec approved, implementation not yet started | `plan` | hard |
 | About to start creative or implementation work, before code is written | `quick` | hard |
