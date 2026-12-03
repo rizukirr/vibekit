@@ -96,7 +96,7 @@ Skip this action once max tasks tasks have left `todo`, or once the deadline has
 1. Set it `building` and save the tasks file.
 2. Run `git worktree add -b yolo/<topic>-task-<task> <tasks file directory>/task-<task> origin/<base>`, then install the project's dependencies there the way the base branch has them, such as `npm ci`.
 3. In that worktree, invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
-4. When `repl` ends `done`, take every spec and plan file the task committed out of tracking with `git rm --cached` and commit that. Push the branch, open a pull request against the base with `gh pr create`, and set `pr open #<PR>` and `pr: <link>`.
+4. When `repl` ends `done`, take every spec and plan file the task committed out of tracking with `git rm --cached` and commit that. Then move those files, keeping their paths under `docs/`, into `<tasks file directory>/task-<task>.docs/`, so the worktree holds no untracked files and `git worktree remove` works after the merge. Push the branch, open a pull request against the base with `gh pr create`, and set `pr open #<PR>` and `pr: <link>`.
 5. When `repl` ends `paused` or `capped`, set the task `set aside` with a note pointing at its resume note, and skip the tasks that wait on it as Land does.
 
 ### 3. Wait
