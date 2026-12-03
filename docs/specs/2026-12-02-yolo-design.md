@@ -25,6 +25,7 @@ A vibekit run stops at the user: `repl` never pushes, opens a pull request or me
 11. The loop stops with status `paused` after 3 failed steps in a row, and kills a session that passes its time limit, 2 hours by default. Observable: `tests/yolo.test.mjs` covers both with a fake runtime that fails and one that hangs.
 12. On Antigravity, the loop runs a shell check before the first step and refuses with a plain reason if it fails. Observable: `tests/yolo.test.mjs` with a fake `agy` that denies the check shows the refusal and no step.
 13. When the loop stops, it prints a summary from `tasks.md` (each task with its PR link, set-aside reason or the task it waited for) and a cleanup block for worktrees it left, which it never runs. Observable: the end-to-end run prints both, and the cleanup block lists only set-aside tasks.
+14. Anything after `--` on the loop's command line is passed to every runtime session, so `npx @rizukirr/vibekit yolo --runtime claude -- --plugin-dir <path> --model sonnet` loads a local plugin and a cheaper model. Observable: `tests/yolo.test.mjs` shows the extra arguments in every runtime's command, and for Claude Code before `--allowedTools`.
 
 ## Non-goals
 
