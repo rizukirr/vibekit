@@ -13,6 +13,7 @@ commands/quick.toml
 commands/repl.toml
 commands/retro.toml
 commands/vibe.toml
+commands/yolo.toml
 hooks.json
 hooks/hooks.json
 package.json

@@ -10,6 +10,7 @@ const FILES = [
   '.claude-plugin/',
   '.codex-plugin/',
   'bin/install.mjs',
+  'bin/yolo.mjs',
   'commands/',
   'hooks/',
   'skills/',
