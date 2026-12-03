@@ -14,11 +14,11 @@ import { parseArgs } from 'node:util'
 // argument after it as one more tool name. Codex needs its sandbox off because
 // the default one makes .git read-only.
 export const COMMANDS = {
-  claude: prompt => ['claude', ['-p', prompt, '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash', 'Agent', 'Skill']],
-  codex: prompt => ['codex', ['exec', '-s', 'danger-full-access', prompt]],
-  opencode: prompt => ['opencode', ['run', prompt]],
-  agy: prompt => ['agy', ['-p', prompt]],
-  pi: prompt => ['pi', ['-p', prompt]],
+  claude: (prompt, extra = []) => ['claude', ['-p', prompt, ...extra, '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash', 'Agent', 'Skill']],
+  codex: (prompt, extra = []) => ['codex', ['exec', '-s', 'danger-full-access', ...extra, prompt]],
+  opencode: (prompt, extra = []) => ['opencode', ['run', ...extra, prompt]],
+  agy: (prompt, extra = []) => ['agy', ['-p', prompt, ...extra]],
+  pi: (prompt, extra = []) => ['pi', ['-p', prompt, ...extra]],
 }
 
 // Windows runtimes ship as .cmd shims, which Node only starts through a shell.
@@ -147,7 +147,7 @@ export async function runLoop({ file, command, now = () => new Date(), timeoutMs
   }
 }
 
-const HELP = `Usage: npx @rizukirr/vibekit yolo --runtime <id> [--dir <path>] [--timeout-minutes <n>]
+const HELP = `Usage: npx @rizukirr/vibekit yolo --runtime <id> [--dir <path>] [--timeout-minutes <n>] [-- <runtime arguments>]
 
 Runs a yolo task list overnight, one fresh agent session per step, until it is done or paused.
 
@@ -155,6 +155,7 @@ Runs a yolo task list overnight, one fresh agent session per step, until it is d
   -d, --dir <path>           the run's directory, holding tasks.md. Defaults to the only one under .vibe-worktrees/yolo
       --timeout-minutes <n>  the time limit for one session, 120 by default
   -h, --help                 show this help
+  -- <arguments>             passed to every runtime session, like -- --model sonnet
 `
 
 function onlyRun() {
@@ -167,8 +168,9 @@ function onlyRun() {
 }
 
 export async function main(argv) {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args: argv,
+    allowPositionals: true,
     options: {
       runtime: { type: 'string', short: 'r' },
       dir: { type: 'string', short: 'd' },
@@ -177,8 +179,9 @@ export async function main(argv) {
     },
   })
   if (values.help) return void process.stdout.write(HELP)
-  const command = COMMANDS[values.runtime]
-  if (!command) throw new Error(`--runtime must be one of: ${Object.keys(COMMANDS).join(', ')}`)
+  const pick = COMMANDS[values.runtime]
+  if (!pick) throw new Error(`--runtime must be one of: ${Object.keys(COMMANDS).join(', ')}`)
+  const command = prompt => pick(prompt, positionals)
   const file = join(values.dir ?? onlyRun(), 'tasks.md')
   if (!existsSync(file)) throw new Error(`no tasks.md at ${file}`)
   const minutes = Number(values['timeout-minutes'] ?? 120)

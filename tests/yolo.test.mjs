@@ -170,3 +170,28 @@ test('the summary lists cleanup only for set-aside tasks', () => {
 test('package.json ships the loop', () => {
   assert.ok(JSON.parse(emit(MODEL)['package.json']).files.includes('bin/yolo.mjs'))
 })
+
+test('passes extra arguments to every runtime, before --allowedTools for Claude Code', () => {
+  for (const command of Object.values(COMMANDS)) {
+    const args = command('PROMPT', ['--model', 'cheap'])[1]
+    assert.ok(args.includes('--model') && args.includes('cheap'))
+    assert.ok(args.includes('PROMPT'))
+  }
+  const claude = COMMANDS.claude('PROMPT', ['--model', 'cheap'])[1]
+  assert.ok(claude.indexOf('--model') < claude.indexOf('--allowedTools'))
+})
+
+test('the loop hands arguments after -- to the runtime', { skip: process.platform === 'win32' }, () => {
+  // The fake agy passes the shell check only when it received --model cheap,
+  // then leaves tasks.md unchanged, so the loop pauses after its failed steps.
+  const bin = mkdtempSync(join(tmpdir(), 'vibekit-agy-'))
+  writeFileSync(join(bin, 'agy'), '#!/bin/sh\ncase "$*" in *"--model cheap"*) git rev-parse HEAD ;; esac\n')
+  chmodSync(join(bin, 'agy'), 0o755)
+  const { dir, file } = setup(tasksFile())
+  const result = spawnSync(process.execPath, ['bin/yolo.mjs', '--runtime', 'agy', '--dir', dir, '--timeout-minutes', '1', '--', '--model', 'cheap'], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: bin + delimiter + process.env.PATH },
+  })
+  assert.doesNotMatch(result.stderr, /Antigravity/)
+  assert.equal(parseTasks(readFileSync(file, 'utf8')).header.status, 'paused')
+})
