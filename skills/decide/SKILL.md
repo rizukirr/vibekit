@@ -1,16 +1,16 @@
 ---
 name: decide
-description: "Loaded by repl or quick: answers every question a skill would put to the user during a run without the user. Settled answers are followed, one-way doors pause, experiments settle what they can, and two-way doors are decided and logged."
-trigger: Loaded by repl or quick at the start of its run, never fires on its own
+description: "Loaded by repl, quick or yolo: answers every question a skill would put to the user during a run without the user. Settled answers are followed, one-way doors pause, experiments settle what they can, and two-way doors are decided and logged."
+trigger: Loaded by repl, quick or yolo at the start of its run, never fires on its own
 gate: none
 command: false
 ---
 
 # decide
 
-In a `repl` or `quick` run, nobody is there to ask. Every question a skill would put to the user comes here instead, and gets one of three answers: follow what is settled, pause for the user, or decide and continue.
+In a `repl`, `quick` or `yolo` run, nobody is there to ask. Every question a skill would put to the user comes here instead, and gets one of three answers: follow what is settled, pause for the user, or decide and continue.
 
-This skill applies only inside a `repl` or `quick` run. Outside one, the user decides, as every other skill says. In `quick`, a pause means stop and ask the user.
+This skill applies only inside a `repl`, `quick` or `yolo` run. Outside one, the user decides, as every other skill says. In `quick`, a pause means stop and ask the user.
 
 ## 1. Settled
 
@@ -39,6 +39,8 @@ Pause on any of these. They belong to the user, whatever the run limits say:
 - A dead end, where every path forward is a guess.
 
 Pausing is an honest outcome, not a failure to try harder.
+
+In a `yolo` run, the user's go on its tasks file opens the doors yolo names, for that run only: pushing its own branches, opening pull requests from them, squash-merging them, and deleting them after the merge. Every other door still pauses.
 
 ## 3. Experiment
 

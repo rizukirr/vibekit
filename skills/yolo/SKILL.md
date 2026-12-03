@@ -1,0 +1,123 @@
+---
+name: yolo
+description: "Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it overnight with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass."
+trigger: Invoked explicitly as a slash command, never fires on its own
+gate: none
+command: true
+---
+
+# yolo
+
+You build a goal while the user sleeps. The user reviews one thing, the task list, and says go. After the go, nobody is asked anything until the loop prints its summary in the morning.
+
+yolo runs in two modes. Start mode is what the user types. Step mode is what the loop starts, once per step, in a fresh session. A prompt that says step mode and names a tasks file is step mode. Anything else is start mode.
+
+## The tasks file
+
+One run, one file: `.vibe-worktrees/yolo/<topic>/tasks.md`, the topic taken from the goal in kebab case. The loop parses it, so keep this exact shape:
+
+```
+# yolo: <topic>
+
+goal: <the goal, in one sentence>
+base: <the base branch>
+deadline: none
+max tasks: none
+status: review
+last step: none
+note: none
+
+## Tasks
+
+- [1] <a task, in one plain sentence> | after: none | state: todo
+- [2] <a task> | after: 1 | state: pr open #12 | pr: <the pull request link> | rounds: 1
+```
+
+`deadline` is `none` or a local time written `YYYY-MM-DD HH:MM`. `max tasks` is `none` or a number. `status` is `review`, `ready`, `done` or `paused`. `last step` is the time, the action and the task number of the last step. `note` says why the run paused and the first action on resume, or `none`.
+
+A task sentence never contains ` | `. The fields after it are `name: value`, separated by ` | `. `after` is `none` or earlier task numbers separated by commas. `state` is one of `todo`, `building`, `pr open #<PR>`, `merged #<PR>`, `set aside` or `skipped`. A set-aside or skipped task carries a `note` field saying why. `rounds` counts fix rounds on a pull request whose checks failed.
+
+The task worktree is `<tasks file directory>/task-<task>`, on branch `yolo/<topic>-task-<task>`.
+
+## Start mode
+
+1. Check that `gh auth status` passes, that the repo has a GitHub remote, and that the working tree is clean. If one fails, say which in plain words and stop. Record the current branch as the base.
+2. Add `.vibe-worktrees/` to `.git/info/exclude` if it is not there. Never edit `.gitignore`.
+3. If the goal reads more than one way, invoke `brainstorm` with the goal and run its clarifying questions with the user until it reads one way. Stop it there, before any spec: each task gets its own spec later. A goal that already reads one way skips this step.
+4. Invoke `decide` and split the goal into tasks without the user. A task is one thing a user could see or use, small enough for one spec and one plan. A task waits for another when it needs a file, an interface or a passing check the other produces.
+5. Ask for both limits in one message, word for word, and wait for the reply:
+
+```
+Two limits for tonight. Both are optional: leave one out and the run keeps going until every task is done.
+
+Deadline: a time like 07:00. When it comes, I finish the task I am working on and merge it, then stop. I start nothing new after the deadline.
+
+Max tasks: how many tasks I start tonight, like 5. Fixing or merging a task does not count as a new one.
+```
+
+A time without a date means the next time the clock reads it.
+
+6. Write the tasks file with `status: review` and every task `state: todo`. Print it and wait for the user to edit it or reply go. A correction is a settled answer: rewrite the file and print it again.
+7. On go, set `status: ready` and print the command, filled with the runtime this session runs in (`claude`, `codex`, `opencode`, `agy` or `pi`) and the tasks file's directory:
+
+```
+Run this before bed, from the repository root:
+npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory>
+```
+
+Then end. Never start the loop yourself.
+
+## What the go allows
+
+The go permits exactly these, for this run: pushing branches yolo created, opening pull requests from them against the base branch, squash-merging them, and deleting their worktrees and their local and remote branches after the merge.
+
+Never push to the base branch directly. Never merge with `--admin` or past branch protection. Never force-push a branch yolo did not create. Every other one-way door in `decide` still pauses.
+
+## Step mode
+
+Invoke `decide`. Read the tasks file, run `git fetch`, and refresh every `pr open` task with `gh pr view`. A pull request someone merged by hand becomes `merged #<PR>`. A closed one becomes `set aside` with that as its note.
+
+Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, and exit. One step, one action.
+
+### 1. Land
+
+The front of the queue is the lowest-numbered task in `pr open`. Set-aside and skipped tasks are out of the queue. Look at the front only:
+
+- Its checks passed and it merges cleanly: run `gh pr merge <PR> --squash --delete-branch`, then `git worktree remove` its worktree, `git branch -D yolo/<topic>-task-<task>`, and delete the remote branch if it is still there. Set `merged #<PR>`. `-D` is safe here because the squash commit is on the base branch, and it only ever touches a `yolo/` branch this run created.
+- It conflicts with the base branch: in its worktree, rebase onto `origin/<base>`, resolve keeping the intent of both sides, run every `→ verify:` clause of its plan, then `git push --force-with-lease`.
+- A check failed: invoke `debug` on the failure, fix through `exec` as `repl` does, push, and add one to `rounds`. When `rounds` reaches 3, set it `set aside` with a note, and set every task that waits on it, directly or through another task, to `skipped` with a note naming it.
+- No checks reported, 2 minutes or more after its last push: the repo has no CI, so merge it as above. Its `verify` passed before the pull request opened.
+- Its checks are still running: go on to Build.
+
+### 2. Build
+
+Skip this action once max tasks tasks have left `todo`, or once the deadline has passed. Otherwise pick the lowest-numbered `todo` task whose `after` tasks are all `merged`.
+
+1. Set it `building` and save the tasks file.
+2. Run `git worktree add -b yolo/<topic>-task-<task> <tasks file directory>/task-<task> origin/<base>`, then install the project's dependencies there the way the base branch has them, such as `npm ci`.
+3. In that worktree, invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
+4. When `repl` ends `done`, take every spec and plan file the task committed out of tracking with `git rm --cached` and commit that. Push the branch, open a pull request against the base with `gh pr create`, and set `pr open #<PR>` and `pr: <link>`.
+5. When `repl` ends `paused` or `capped`, set the task `set aside` with a note pointing at its resume note, and skip the tasks that wait on it as Land does.
+
+### 3. Wait
+
+Nothing landed and nothing was built, and a task is in `pr open`: run `gh pr checks <front PR> --watch`, then exit. The next step lands it.
+
+### 4. Finish
+
+No task is `building` or `pr open`, and nothing can be built: set `status: done`.
+
+## Pausing the run
+
+A one-way door met inside a task's `repl` sets only that task aside, and the run goes on. A door met while landing pauses the whole run, because every later pull request would hit it too: GitHub refuses the merge, `gh` is not logged in, or a push is rejected. Set `status: paused`, write the door and the first action on resume into `note`, and exit.
+
+## Never
+
+- Never merge out of task order, or merge a pull request whose checks failed.
+- Never start a task past the deadline or past max tasks.
+- Never wait for a person in step mode.
+- Never delete the worktree or branch of a set-aside task. `debug` needs it in the morning.
+
+## Handoff
+
+None. When the loop stops, it prints the summary and the cleanup block.
