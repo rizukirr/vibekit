@@ -66,9 +66,9 @@ nohup npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory> > <direct
 
 When the goal gave runs in more than one repository, chain them in one detached shell, each starting only if the one before it exited 0, in the order their tasks wait on each other.
 
-8. Watch the run until it ends. Read the tasks file every minute or so, with your runtime's background or monitor tool if it has one, and report each change in one line: a task built, a pull request opened, merged, set aside or skipped, or the run paused. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
+8. Watch the run until it ends, without spending a turn on anything that did not change. Start one background watcher with your runtime's background or monitor tool. It emits a line only when `progress.md` gains a line or the loop process exits, and does its own waiting in the shell. Never check on a timer by taking turns. On each event, relay the new `progress.md` line to the user in one line, and read nothing else. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
 
-9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out` and `steps.log`, then:
+9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out` and `steps.log` once, then:
 
 - The cause is a one-way door in `decide` (GitHub refuses the merge, `gh` is not logged in, secrets, a trust boundary, a new dependency the task's spec does not name): stop and tell the user what it is and the first thing to do. Only the user can open it.
 - Anything else, such as a failed check, a crashed or hung session, a session that left the tasks file unchanged, or a task `repl` capped: invoke `debug` on it, fix through `exec` in the task's worktree, set the task back to the state it was in before it failed and `status: ready`, write the cause and the fix into `note`, and start the loop again the same way as step 7. Chained runs that did not start yet start after it.
@@ -84,7 +84,7 @@ Never push to the base branch directly. Never merge with `--admin` or past branc
 
 Invoke `decide`. Read the tasks file, run `git fetch`, and refresh every `pr open` task with `gh pr view`. A pull request someone merged by hand becomes `merged #<PR>`. A closed one becomes `set aside` with that as its note.
 
-Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, and exit. One step, one action.
+Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, append one line to `progress.md` beside it, and exit. One step, one action. The line is the time, the action, the task number, and one or two sentences of what happened and what comes next, such as `2026-12-05 14:58 build 2: PR #14 open, CI running, task 3 waits for it`. It is the only thing the lead reads about this step.
 
 ### 1. Land
 
