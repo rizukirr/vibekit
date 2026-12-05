@@ -128,8 +128,16 @@ export async function runLoop({ file, command, now = () => new Date(), timeoutMs
     const parsed = parseTasks(before)
     const reason = stopReason(parsed, now())
     if (reason) {
+      const deadline = reason.startsWith('the deadline')
+      if (deadline) {
+        // The step that writes done never runs once the deadline stops the loop, so the loop writes it.
+        const left = parsed.tasks.filter(task => task.state === 'todo').length
+        let text = setHeader(before, 'status', 'done')
+        if (left > 0) text = setHeader(text, 'note', `the deadline stopped the run with ${left} tasks still todo`)
+        writeFileSync(file, text)
+      }
       out(summary(parsed, reason, file))
-      return parsed.header.status === 'done' || reason.startsWith('the deadline') ? 0 : 1
+      return parsed.header.status === 'done' || deadline ? 0 : 1
     }
     const { code, timedOut } = await runStep(command, prompt, timeoutMs, log)
     const changed = readFileSync(file, 'utf8') !== before

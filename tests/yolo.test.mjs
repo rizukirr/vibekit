@@ -90,6 +90,19 @@ test('runs no step after the deadline with nothing in flight', async () => {
   const { code } = await loop(file, fake(dir, file, 'process.exit(1)'))
   assert.equal(code, 0)
   assert.equal(runsOf(file), 0)
+  const { header } = parseTasks(readFileSync(file, 'utf8'))
+  assert.equal(header.status, 'done')
+  assert.match(header.note, /2 tasks still todo/)
+})
+
+test('marks the run done when the deadline stops it after every task merged', async () => {
+  const text = tasksFile({ deadline: '2000-01-01 00:00', state: 'merged #12' }).replace('after: 1 | state: todo', 'after: 1 | state: merged #13')
+  const { dir, file } = setup(text)
+  const { code } = await loop(file, fake(dir, file, 'process.exit(1)'))
+  assert.equal(code, 0)
+  const { header } = parseTasks(readFileSync(file, 'utf8'))
+  assert.equal(header.status, 'done')
+  assert.equal(header.note, 'none')
 })
 
 test('keeps landing a pull request in flight after the deadline', async () => {
