@@ -58,7 +58,7 @@ ${RUNTIMES.map(r => '  ' + r.id.padEnd(9) + r.name).join('\n')}
   -y, --yes            install into all found runtimes without asking
   -s, --skip <list>    leave these runtimes out, e.g. --skip codex,pi
   -h, --help           show this help
-  yolo                 run a yolo task list overnight, see: npx @rizukirr/vibekit yolo --help
+  yolo                 run a yolo task list while you are away, see: npx @rizukirr/vibekit yolo --help
 `
 
 async function main() {
