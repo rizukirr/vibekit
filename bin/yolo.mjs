@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // bin/yolo.mjs
-// The overnight loop behind the yolo skill. It starts one fresh headless session
+// The unattended loop behind the yolo skill. It starts one fresh headless session
 // per step until tasks.md says done or paused. The deadline, the failure stop and
 // the session time limit live here, between sessions, so an agent that misreads
 // the file cannot run past them.
@@ -149,7 +149,7 @@ export async function runLoop({ file, command, now = () => new Date(), timeoutMs
 
 const HELP = `Usage: npx @rizukirr/vibekit yolo --runtime <id> [--dir <path>] [--timeout-minutes <n>] [-- <runtime arguments>]
 
-Runs a yolo task list overnight, one fresh agent session per step, until it is done or paused.
+Runs a yolo task list while you are away, one fresh agent session per step, until it is done or paused.
 
   -r, --runtime <id>         one of: ${Object.keys(COMMANDS).join(', ')}
   -d, --dir <path>           the run's directory, holding tasks.md. Defaults to the only one under .vibe-worktrees/yolo

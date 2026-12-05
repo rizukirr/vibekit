@@ -63,7 +63,7 @@ Two rules hold everywhere. A check with no output to show did not happen. A valu
 | `terse` | Use at the start of every session. Compress narration, never artifacts. Questions, evidence, specs, plans and warnings stay verbatim. Stays on after. | none |
 | `verify` | Use before claiming a change is done, fixed or passing: checks the whole change against its spec, runs the checks no single task could, hunts for the bugs the change produced, and returns ready or not ready. Evidence or it did not happen. | hard |
 | `vibe` | Run a short intent through the pipeline. Invoked as /vibekit:vibe. Hands off to brainstorm and does nothing else. | none |
-| `yolo` | Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it overnight with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass. | none |
+| `yolo` | Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it while the user is away, with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass. | none |
 <!-- /vibekit:generated -->
 
 A `hard` gate refuses to go on until its condition is met. `none` shapes behaviour without blocking. `quick`, `lazy`, `plain` and `terse` are loaded at the start of every session.

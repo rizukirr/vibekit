@@ -1,6 +1,6 @@
 ---
 name: yolo
-description: "Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it overnight with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass."
+description: "Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it while the user is away, with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass."
 trigger: Invoked explicitly as a slash command, never fires on its own
 gate: none
 command: true
@@ -8,7 +8,7 @@ command: true
 
 # yolo
 
-You build a goal while the user sleeps. The user reviews one thing, the task list, and says go. After the go, nobody is asked anything until the loop prints its summary in the morning.
+You build a goal while the user is away. The user reviews one thing, the task list, and says go. After the go, nobody is asked anything until the run ends and you report the summary.
 
 yolo runs in two modes. Start mode is what the user types. Step mode is what the loop starts, once per step, in a fresh session. A prompt that says step mode and names a tasks file is step mode. Anything else is start mode.
 
@@ -48,24 +48,31 @@ The task worktree is `<tasks file directory>/task-<task>`, on branch `yolo/<topi
 5. Ask for both limits in one message, word for word, and wait for the reply:
 
 ```
-Two limits for tonight. Both are optional: leave one out and the run keeps going until every task is done.
+Two limits for this run. Both are optional: leave one out and the run keeps going until every task is done.
 
 Deadline: a time like 07:00. When it comes, I finish the task I am working on and merge it, then stop. I start nothing new after the deadline.
 
-Max tasks: how many tasks I start tonight, like 5. Fixing or merging a task does not count as a new one.
+Max tasks: how many tasks I start in this run, like 5. Fixing or merging a task does not count as a new one.
 ```
 
 A time without a date means the next time the clock reads it.
 
 6. Write the tasks file with `status: review` and every task `state: todo`. Print it and wait for the user to edit it or reply go. A correction is a settled answer: rewrite the file and print it again.
-7. On go, set `status: ready` and print the command, filled with the runtime this session runs in (`claude`, `codex`, `opencode`, `agy` or `pi`) and the tasks file's directory:
+7. On go, set `status: ready` and start the loop yourself, from the repository root, in the background and detached from this session, so it keeps running if the session closes. Fill in the runtime this session runs in (`claude`, `codex`, `opencode`, `agy` or `pi`) and the tasks file's directory:
 
 ```
-Run this before bed, from the repository root:
-npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory>
+nohup npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory> > <directory>/loop.out 2>&1 &
 ```
 
-Then end. Never start the loop yourself.
+When the goal gave runs in more than one repository, chain them in one detached shell, each starting only if the one before it exited 0, in the order their tasks wait on each other.
+
+8. Watch the run until it ends, without spending a turn on anything that did not change. Start one background watcher with your runtime's background or monitor tool. It emits a line only when `progress.md` gains a line or the loop process exits, and does its own waiting in the shell. Never check on a timer by taking turns. On each event, relay the new `progress.md` line to the user in one line, and read nothing else. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
+
+9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out` and `steps.log` once, then:
+
+- The cause is a one-way door in `decide` (GitHub refuses the merge, `gh` is not logged in, secrets, a trust boundary, a new dependency the task's spec does not name): stop and tell the user what it is and the first thing to do. Only the user can open it.
+- Anything else, such as a failed check, a crashed or hung session, a session that left the tasks file unchanged, or a task `repl` capped: invoke `debug` on it, fix through `exec` in the task's worktree, set the task back to the state it was in before it failed and `status: ready`, write the cause and the fix into `note`, and start the loop again the same way as step 7. Chained runs that did not start yet start after it.
+- At most 2 recoveries per run. A third failure is a dead end: stop and tell the user what failed each time.
 
 ## What the go allows
 
@@ -77,7 +84,7 @@ Never push to the base branch directly. Never merge with `--admin` or past branc
 
 Invoke `decide`. Read the tasks file, run `git fetch`, and refresh every `pr open` task with `gh pr view`. A pull request someone merged by hand becomes `merged #<PR>`. A closed one becomes `set aside` with that as its note.
 
-Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, and exit. One step, one action.
+Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, append one line to `progress.md` beside it, and exit. One step, one action. The line is the time, the action, the task number, and one or two sentences of what happened and what comes next, such as `2026-12-05 14:58 build 2: PR #14 open, CI running, task 3 waits for it`. It is the only thing the lead reads about this step.
 
 ### 1. Land
 
@@ -116,8 +123,8 @@ A one-way door met inside a task's `repl` sets only that task aside, and the run
 - Never merge out of task order, or merge a pull request whose checks failed.
 - Never start a task past the deadline or past max tasks.
 - Never wait for a person in step mode.
-- Never delete the worktree or branch of a set-aside task. `debug` needs it in the morning.
+- Never delete the worktree or branch of a set-aside task. `debug` needs it when the user is back.
 
 ## Handoff
 
-None. When the loop stops, it prints the summary and the cleanup block.
+None. When the loop stops, it prints the summary and the cleanup block, and start mode reports them.
