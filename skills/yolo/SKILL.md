@@ -66,7 +66,17 @@ nohup npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory> > <direct
 
 When the goal gave runs in more than one repository, chain them in one detached shell, each starting only if the one before it exited 0, in the order their tasks wait on each other.
 
-8. Watch the run until it ends, without spending a turn on anything that did not change. Start one background watcher with your runtime's background or monitor tool. It emits a line only when `progress.md` gains a line or the loop process exits, and does its own waiting in the shell. Never check on a timer by taking turns. On each event, relay the new `progress.md` line to the user in one line, and read nothing else. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
+8. Watch the run until it ends, without spending a turn on anything that did not change. Start one background watcher with your runtime's background or monitor tool. It emits a line only when `progress.md` gains a line or the loop process exits, and does its own waiting in the shell. Never check on a timer by taking turns. Show the user the task list once right after the go, then again on each event. Read it from the tasks file, one line per task, marked by its state, with the new `progress.md` line under it:
+
+```
+[x] 1 <task>: merged #12
+[~] 2 <task>: PR #14 open, checks running
+[~] 3 <task>: building
+[ ] 4 <task>, after 3
+[-] 5 <task>: set aside, <its note>
+```
+
+`merged` is `[x]`, `pr open` and `building` are `[~]`, `todo` is `[ ]`, and `set aside` and `skipped` are `[-]` with their note. If your runtime has a todo-list tool, keep it in step with the same states as well: `merged` done, `pr open` and `building` in progress, the rest pending. Read nothing else. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
 
 9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out` and `steps.log` once, then:
 
