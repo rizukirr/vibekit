@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
-import { COMMANDS, buildable, parseResult, parseTasks, runLoop, setTask, shellCheck, skipBlocked, slots, summary } from '../bin/yolo.mjs'
+import { COMMANDS, buildable, localStamp, parseDeadline, parseResult, parseTasks, runLoop, setTask, shellCheck, skipBlocked, slots, summary } from '../bin/yolo.mjs'
 import { RUNTIMES } from '../bin/install.mjs'
 import { emit } from '../runtimes/core.mjs'
 import { MODEL } from './helpers.mjs'
@@ -371,4 +371,9 @@ esac
   assert.deepEqual(statesOf(file), ['merged abc1234', 'merged abc1234'])
   const topic = dir.split('/').pop()
   for (const n of [1, 2]) assert.equal(readFileSync(join(dir, `branch-${n}`), 'utf8').trim(), `yolo/${topic}-task-${n}`)
+})
+
+test('the loop stamps local time, the same clock the deadline uses', () => {
+  const stamp = '2026-12-05 04:08'
+  assert.equal(localStamp(parseDeadline(stamp)), stamp)
 })

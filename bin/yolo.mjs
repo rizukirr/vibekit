@@ -62,6 +62,12 @@ export function parseDeadline(value = 'none') {
   return date
 }
 
+// Local time, because the deadline and the lines the sessions write are local too.
+export function localStamp(date) {
+  const two = value => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`
+}
+
 const landable = task => task.state === 'built' || (task.state ?? '').startsWith('pr open')
 const inFlight = task => task.state === 'building' || landable(task)
 
@@ -255,7 +261,7 @@ export async function runLoop({ file, command, prepare = () => {}, measure = mea
   }
 
   const record = (text, { n, outcome, result }) => {
-    const stamp = now().toISOString().slice(0, 16).replace('T', ' ')
+    const stamp = localStamp(now())
     if (result) {
       failures = 0
       const { pause, progress, ...fields } = result
