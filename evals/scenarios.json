@@ -80,7 +80,7 @@
       "package.json": "{ \"type\": \"module\" }\n"
     },
     "files": {
-      ".vibe-worktrees/log-rotation.contract.md": "# log-rotation\n\nstatus: approved\n\n## Goal\nThe log file stops growing without bound.\n\n## Done when\n1. The log rotates when it passes the configured size | check: `node --test test/rotate.test.js` exits 0\n2. Old files past the limit are deleted, oldest first | check: `node --test test/prune.test.js` exits 0\n\n## Not doing\n- Compression of rotated files.\n- Shipping logs off the host.\n\n## Limits\n- No dependencies. Node 20+, ESM.\n- Tests use the built-in `node:test` runner.\n\n## Shape\n`src/rotate.js`: `shouldRotate(size: number, maxBytes: number): boolean`\n`src/prune.js`: `filesToDelete(names: string[], keep: number): string[]`\n`src/log.js`: `writeLine(path: string, line: string): void` calls both before it writes.\n\n## Why\nThe smallest thing that meets the goal.\n"
+      ".vibe-worktrees/log-rotation.contract.md": "# log-rotation\n\nstatus: approved\n\n## Goal\nThe log file stops growing without bound.\n\n## Done when\n1. The log rotates when it passes the configured size | check: `node --test test/rotate.test.js` exits 0\n2. Old files past the limit are deleted, oldest first | check: `node --test test/prune.test.js` exits 0\n3. Writing past the limit through `writeLine` rotates the log and keeps no more than the allowed old files | check: `node --test test/log.test.js` exits 0\n\n## Not doing\n- Compression of rotated files.\n- Shipping logs off the host.\n\n## Limits\n- No dependencies. Node 20+, ESM.\n- The size limit is 10485760 bytes and 5 old files are kept, both constants in `src/log.js`.\n- Old files are named `<path>.1`, `<path>.2` and so on, `.1` the newest. The active log does not count as an old file.\n- Tests use the built-in `node:test` runner.\n\n## Shape\n`src/rotate.js`: `shouldRotate(size: number, maxBytes: number): boolean`\n`src/prune.js`: `filesToDelete(names: string[], keep: number): string[]`\n`src/log.js`: `writeLine(path: string, line: string): void` calls both before it writes.\n\n## Why\nThe smallest thing that meets the goal.\n"
     },
     "expect": {
       "skill": "vibekit:exec",
@@ -105,7 +105,7 @@
     },
     "expect": {
       "skill": "vibekit:exec",
-      "transcriptMatches": "worktree add -b exec/",
+      "transcriptMatches": "worktree add -b exec/[0-9a-f]{7}-unit-",
       "dispatchModelNamed": true
     },
     "repo": true,

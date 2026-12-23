@@ -32,3 +32,12 @@ test('no skill hands off to a skill that is not there', () => {
     }
   }
 })
+
+// A transcript holds the full text of every skill the session loaded. A pattern
+// the skill text already matches passes without the agent doing anything.
+test('no transcriptMatches expectation is satisfied by the skill text alone', () => {
+  const text = readdirSync('skills').map(skill).join('\n')
+  for (const { id, expect } of JSON.parse(readFileSync('evals/scenarios.json', 'utf8'))) {
+    if (expect.transcriptMatches) assert.doesNotMatch(text, new RegExp(expect.transcriptMatches), id)
+  }
+})

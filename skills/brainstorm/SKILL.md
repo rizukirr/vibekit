@@ -127,7 +127,8 @@ Fresh eyes on what you just wrote:
 1. **Gaps.** Any TBD, TODO, or requirement the user stated that no line covers?
 2. **Contradictions.** Can every done check hold at once, within the limits?
 3. **Two readings.** Could any line be read two ways? Pick one and write it out.
-4. **Shape.** Could two agents build either side of each interface from this page alone?
+4. **Shape.** Could two agents build either side of each interface from this page alone? Every input an interface needs has a stated source, such as an argument, a setting or a constant with its value.
+5. **Joined up.** Could every done check pass while the parts are never connected? Then a line that tests the whole path is missing.
 
 Fix inline. No re-review.
 
