@@ -87,7 +87,7 @@ There is no fixed maximum. Before each wave with more than one unit ready, measu
 
 - CPU: 2 idle cores for each unit.
 - Memory: what one unit's install and check use at their peak, or 2 GB for each unit when you have not seen it. Leave a quarter of the available memory for the user.
-- Disk: one checkout plus its installed dependencies for each unit. Leave a tenth of the disk free. Some systems keep the temporary directory in memory (`tmpfs`). There, put the worktrees in a directory on disk outside the repository, or count their size as memory.
+- Disk: one checkout plus its installed dependencies for each unit. Leave a tenth of the disk free. If the project itself sits in memory (`tmpfs`), count their size as memory.
 
 The smallest of the three is the size of the wave, and never less than 1. When the machine cannot be measured, use 3. Units that do not fit wait for the next wave. If the runtime refuses to start more agents, the rest wait too. Print one line before dispatching:
 
@@ -99,7 +99,7 @@ Before each wave, run `git hash-object` on the contract. If it differs from `has
 
 **A wave of more than one** gives each unit its own worktree:
 
-1. Record BASE as the run branch's HEAD. For each unit, run `git worktree add -b exec/<BASE>-unit-<N> <dir> BASE`, with `<BASE>` its first 7 characters and `<dir>` a new temporary directory outside the repository. Install the project's dependencies there the way the run branch has them, such as `npm ci`.
+1. Record BASE as the run branch's HEAD. For each unit, run `git worktree add -b exec/<BASE>-unit-<N> <dir> BASE`, with `<BASE>` its first 7 characters and `<dir>` the path `.vibe-worktrees/exec-<BASE>-unit-<N>` in the main checkout, written out in full. Keep it inside the project: a runtime that may edit the project without asking often refuses to write anywhere else, and an unattended run has nobody to ask. Install the project's dependencies there the way the run branch has them, such as `npm ci`.
 2. Dispatch every agent in the background at once, each told its worktree path and to work and commit only there.
 3. When every agent has returned, check each unit inside its worktree.
 4. In order, for each unit that passed: `git cherry-pick BASE..exec/<BASE>-unit-<N>` onto the run branch, run its check again there, and set it `done`.
