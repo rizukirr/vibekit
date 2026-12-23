@@ -17,10 +17,9 @@ This skill applies only inside a `repl`, `quick` or `yolo` run. Outside one, the
 The first of these that answers the question wins:
 
 1. The user's explicit instructions in this session.
-2. The approved spec: goals, non-goals, constraints including run limits, and Approach.
-3. The plan.
-4. The rules file and any ADRs.
-5. `verify`'s settled references: the behaviour at BASE, a goal or constraint in the spec, or a crash on input the code plainly accepts.
+2. The approved contract, run limits included.
+3. The rules file and any ADRs.
+4. `verify`'s settled references: the behaviour at BASE, a line in the contract, or a crash on input the code plainly accepts.
 
 Follow it, log it as settled, and reopen nothing. A settled answer you dislike is still settled.
 
@@ -32,10 +31,10 @@ Pause on any of these. They belong to the user, whatever the run limits say:
 - Deleting a file that is not on the run's branch, rewriting history, or deleting a branch. The worktrees and branches `exec` creates and removes within its own run are not this door.
 - Auth, secrets, permissions, or a trust boundary.
 - Spending beyond the run's budget.
-- A new runtime dependency, or a change to a public interface or stored data that the spec does not name.
-- Skipping, merging or reordering a pipeline step. `plan`, `exec`, `verify` and `debug` run as written in every `repl` run, however small the change looks. This door applies to `repl` only. `quick` skips spec, plan, exec and verify by design.
-- Weakening a check: editing a test's assertions, special-casing an input, disabling or loosening a check, or weakening a spec goal or its criterion. A check that cannot pass honestly is a finding, never a thing to edit.
-- Choosing correct behaviour where no settled reference exists and extending the spec would pick a product direction. This does not apply to brainstorm questions, which section 4 covers.
+- A new runtime dependency, or a change to a public interface or stored data that the contract does not name.
+- Skipping, merging or reordering a pipeline step. `brainstorm`, `exec`, `verify` and `debug` run as written in every `repl` run, however small the change looks. This door applies to `repl` only. `quick` skips the contract, exec and verify by design.
+- Weakening a check: editing a test's assertions, special-casing an input, disabling or loosening a check, or weakening a done line in the contract. A check that cannot pass honestly is a finding, never a thing to edit.
+- Choosing correct behaviour where no settled reference exists and extending the contract would pick a product direction. This does not apply to brainstorm questions, which section 4 covers.
 - A dead end, where every path forward is a guess.
 
 Pausing is an honest outcome, not a failure to try harder.
@@ -51,7 +50,7 @@ Before calling a question a matter of preference, ask whether a small throwaway 
 Everything else is in the repo, under version control, and inside the task's scope. Decide it:
 
 1. Climb `lazy`'s ladder.
-2. Pick what serves the spec's goals most directly.
+2. Pick what serves the contract's goal most directly.
 3. Between options of the same size, take the one correct on edge cases.
 
 Pick one and continue. Do not stall and do not ask: a wrong two-way call costs less than a blocked run, and the log shows the user every one.

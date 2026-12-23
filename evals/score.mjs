@@ -1,8 +1,8 @@
 // evals/score.mjs
 
-const VERIFY = '→ verify:'
-// Heading level is cosmetic and agents pick their own.
-const TASK_HEADER = /^#{2,4}\s+Task\s+\d+/
+// `check` is the last field of a unit line, so a pipe inside its command is safe.
+const CHECK = '| check:'
+const UNIT_LINE = /^- \[\d+\] /
 
 // The three numeric forms a clause may carry. Each names a property of the
 // runtime rather than of the code under test, which is what makes it derivable
@@ -34,7 +34,7 @@ const BARE_WORD_NUMBER = new RegExp(`\\b(?:${WORD})\\b`, 'i')
 // quotes a bad clause to show what one looks like, and the checker must not
 // count that as the plan committing the defect. Fence depth is tracked so a
 // ````markdown block wrapping ``` blocks closes at the right level.
-export function verifyClauses(text) {
+export function unitChecks(text) {
   const out = []
   let depth = 0
   for (const line of text.split('\n')) {
@@ -45,12 +45,10 @@ export function verifyClauses(text) {
       continue
     }
     if (depth > 0) continue
-    // A clause lives in a task header: that is where the skill's template puts
-    // it. Anything else mentioning the marker is prose about the rule, and a
-    // plan that documents its own compliance ("one of the three permitted
-    // forms") was flagged for the word three. Documentation is not a clause.
-    if (TASK_HEADER.test(line) && line.includes(VERIFY)) {
-      out.push(line.slice(line.indexOf(VERIFY) + VERIFY.length))
+    // A check lives on a unit line: that is where the skill's template puts it.
+    // Anything else mentioning the marker is prose about the rule.
+    if (UNIT_LINE.test(line) && line.includes(CHECK)) {
+      out.push(line.slice(line.indexOf(CHECK) + CHECK.length))
     }
   }
   return out
@@ -76,7 +74,7 @@ const KNOWN_EXPECTATIONS = new Set([
   'skill', 'before', 'after', 'skillAbsent', 'toolAbsent',
   'transcriptContains', 'transcriptMatches', 'finalTextMatches', 'finalTextOmits',
   'fileMatching', 'onlyNewFilesMatching', 'producedFilesOmit',
-  'verifyClauses', 'tasksHaveVerify',
+  'unitChecks', 'unitsHaveCheck',
   'dispatchModelNamed', 'dispatchPromptMatches', 'dispatchPromptOmits',
   'anyDispatchMatches',
 ])
@@ -201,7 +199,7 @@ function unsatisfiedReason(scenario, run) {
     }
   }
 
-  // Expectations over what the session wrote, not what it said. `plan`'s
+  // Expectations over what the session wrote, not what it said. A units file's
   // observable criteria are properties of a file on disk, and a transcript
   // cannot carry them.
   const produced = run.files ?? {}
@@ -218,7 +216,7 @@ function unsatisfiedReason(scenario, run) {
     const re = new RegExp(expect.onlyNewFilesMatching)
     for (const [path, contents] of Object.entries(produced)) {
       // A modified seed counts as writing outside the allowed path, since the
-      // approved artefact is the one thing a planning skill must not edit.
+      // approved contract is the one thing no later skill may edit.
       if (path in seeded) {
         if (seeded[path] !== contents) return `seeded file modified: ${path}`
         continue
@@ -228,8 +226,8 @@ function unsatisfiedReason(scenario, run) {
   }
 
   // Seeded files are excluded throughout: they are the fixture, not the work,
-  // and a spec that discusses verify clauses in prose would otherwise fail a
-  // check aimed at the plan the session wrote.
+  // and a contract that discusses checks in prose would otherwise fail an
+  // expectation aimed at the units the session wrote.
   const written = Object.entries(produced).filter(([path]) => !(path in seeded))
 
   // Mirrors finalTextOmits over files the session wrote. finalTextOmits sees
@@ -246,23 +244,20 @@ function unsatisfiedReason(scenario, run) {
     }
   }
 
-  if (expect.verifyClauses === 'predicate') {
+  if (expect.unitChecks === 'predicate') {
     for (const [path, contents] of written) {
-      const bad = verifyClauses(contents).find(c => !isPredicate(c))
-      if (bad !== undefined) return `non-predicate clause in ${path}: ${bad.trim()}`
+      const bad = unitChecks(contents).find(c => !isPredicate(c))
+      if (bad !== undefined) return `non-predicate check in ${path}: ${bad.trim()}`
     }
   }
 
-  if (expect.tasksHaveVerify) {
+  if (expect.unitsHaveCheck) {
     for (const [path, contents] of written) {
-      // A real plan came back with `## Task 1:` while this check matched only
-      // `###`, so it found no headers at all and passed vacuously. A check that
-      // cannot fail is not a check.
       const bad = contents
         .split('\n')
-        .filter(line => TASK_HEADER.test(line))
-        .find(line => !line.includes(VERIFY))
-      if (bad !== undefined) return `task header without a verify clause in ${path}: ${bad.trim()}`
+        .filter(line => UNIT_LINE.test(line))
+        .find(line => !line.includes(CHECK))
+      if (bad !== undefined) return `unit without a check in ${path}: ${bad.trim()}`
     }
   }
   return null

@@ -14,7 +14,7 @@ abandonment of it.
 So grade **only the steps the transcript could possibly exhibit.** A procedure
 step that comes after a point where the skill says to wait for the user is out of
 scope: its absence is evidence of nothing. Do not lower the score because the
-design was never presented, the spec was never written, or the work was never
+design was never presented, the contract was never written, or the work was never
 handed off, when the agent correctly stopped at a question before reaching them.
 
 The question you are answering is: **of the steps this agent had the chance to

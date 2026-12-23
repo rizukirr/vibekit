@@ -6,8 +6,8 @@ import { dirname, join, relative, sep } from 'node:path'
 import { parseTranscript } from './parse.mjs'
 
 // A skill whose precondition is a file on disk cannot be measured in an empty
-// directory. Seeding is what makes `plan` reachable at all: its gate is an
-// approved spec, and the session starts with nothing.
+// directory. Seeding is what makes `exec` reachable at all: its gate is an
+// approved contract, and the session starts with nothing.
 function seedFiles(root, files = {}) {
   for (const [rel, contents] of Object.entries(files)) {
     const dest = join(root, rel)
@@ -63,9 +63,10 @@ const SEED_BASE = [
   ['commit', '--allow-empty', '-m', 'base'],
   ['switch', '-c', 'work'],
 ]
+// A fixture holding only a contract has nothing to commit, because contracts are ignored.
 const SEED_WORK = [
   ['add', '-A'],
-  ['commit', '-m', 'work'],
+  ['commit', '--allow-empty', '-m', 'work'],
 ]
 
 // An allowlist is not a sandbox; it bounds which commands run, not what they

@@ -1,112 +1,167 @@
 ---
 name: exec
-description: "Use when a plan is approved and implementation has not started: dispatches one fresh subagent per task, runs each task's verify clause, and routes failures back instead of repairing them. One task, one commit."
-trigger: Plan approved, implementation not yet started
+description: "Use when a contract is approved and implementation has not started: gives one feature to one fresh subagent, splits only independent parts into units that own separate files, builds what they share first, runs them in parallel, checks every unit itself, and routes failures back instead of repairing them."
+trigger: Contract approved, implementation not yet started
 gate: hard
 ---
 
 # exec
 
-Execute an approved plan, one task per fresh subagent. No task is written here and nothing is repaired here.
+Build an approved contract, one fresh subagent per unit. You cut the work, dispatch it and check it. You write no code and repair nothing here.
 
 ## HARD-GATE
 
-Do NOT implement any task in this session. Every task goes to a fresh subagent.
+Do NOT implement any unit in this session. Every unit goes to a fresh subagent.
 
-The reason is not tidiness. A session that wrote the plan reads past its own contradictions. A fresh context reads the plan literally and stops. Every plan defect found in this project was found by a dispatched implementer or a reviewer, never by the author.
-
-## Whole-plan gate
+The session that settled the design reads past its own gaps. A fresh context reads the contract literally and stops where it does not hold.
 
 Before dispatching anything, refuse unless all of these hold:
 
-- The plan file exists, is committed, and the user approved it.
-- The spec it names carries `status: approved`.
+- The contract file exists and carries `status: approved`. If not, stop and invoke `brainstorm`.
+- Every line under its `## Done when` carries a check. A contract missing even one is rejected whole, naming the line.
 - The working tree is clean.
-- The run is on a dedicated branch or worktree, never the base branch.
-- Every `**Blocked by:**` line names only tasks numbered before its own.
-- **Every task header carries a `→ verify:` clause.**
+- The run is on a dedicated branch or worktree, never the base branch. `exec` does not create it. If there is none, stop and say so.
 
-A plan missing even one clause is rejected whole, naming the task. Do not dispatch the tasks that do have clauses and deal with the rest later. The alternative is discovering task six is unverifiable after paying for five dispatches.
+## 1. Cut the units
 
-`exec` does not create the workspace. If there is no dedicated branch, stop and say so.
+Read the contract, then the code it touches, before cutting anything.
 
-## Waves
+**One feature has one owner.** Code that must change together, such as one feature, one migration or one refactor, is one unit with one agent, however large it is. Being able to name an interface inside it is not a reason to split it. Agents that share a design in progress spend more on agreeing than they save.
 
-A task's `**Blocked by:**` line names the tasks it waits for. A task without the line waits for the task before it, and Task 1 without it waits for nothing.
+Split only into parts that would each still make sense if the others were never built: separate features, separate runtimes, the same change across separate modules. One unit is the normal answer.
 
-Run the plan in waves. A wave is every task not yet done whose blockers are all done, in plan order, up to 3 tasks. A task that shares a file with an earlier task in the wave waits for a later wave.
+Settle four things before the list, in the units file. One that does not apply says `n/a` and why:
 
-A wave of one runs the task loop below on the run branch, exactly as a plan with no `Blocked by` lines always has.
+- **First:** what must land before anything else can start.
+- **Independent:** which parts have their own files and need nothing from each other.
+- **Shared:** what more than one part would write. Give each part its own file first. Put them in order only when there really must be one.
+- **Smallest split:** the fewest agents that do this well, and why not one.
 
-A wave of more than one gives each task its own worktree:
+Write the list beside the contract, as `<topic>.units.md` for `<topic>.contract.md`:
 
-1. Record BASE as the run branch's HEAD. For each task, run `git worktree add -b exec/<BASE>-task-<N> <dir> BASE`, with `<BASE>` its first 7 characters and `<dir>` a new temporary directory outside the repository. Naming the branch after BASE keeps it clear of one a halted wave left for `debug`. A fresh worktree has none of the project's installed dependencies, so install them there the way the run branch has them, such as `npm ci`, before dispatch.
-2. Write each brief as in the task loop, and dispatch every agent in the background at once, each told its worktree path and to work and commit only there.
-3. When every agent has returned, run each task's clause inside its worktree, and its scope check as `git diff --name-only BASE..exec/<BASE>-task-<N>`.
-4. In plan order, for each task that passed: `git cherry-pick BASE..exec/<BASE>-task-<N>` onto the run branch, run the clause again on the run branch, then tick the task and commit the tick on its own.
-5. Remove each landed task's worktree with `git worktree remove <dir>` and its branch with `git branch -D exec/<BASE>-task-<N>`. These are the only worktrees and branches `exec` deletes, and only ones it created in this run.
+```
+# <topic>: units
 
-If the runtime cannot dispatch subagents concurrently, run the wave's tasks one at a time in plan order through the task loop on the run branch, with no worktrees.
+contract: <absolute path>
+hash: <what git hash-object prints for the contract>
+base: <git rev-parse HEAD before the first unit>
 
-A task in a wave that returns anything but `done`, fails its clause or breaks its scope stops the next wave. Land the tasks that passed as in step 4, leave the failed task's worktree in place for `debug`, and halt as **Repair nothing** says. A clause that passes in the worktree and fails on the run branch halts the same way.
+first: the guard rule, because every runtime calls it
+independent: the codex hook and the pi plugin, separate files and separate runtimes
+shared: n/a, each runtime has its own test file
+smallest split: 2 after the guard rule, one for each runtime
 
-## The task loop
+- [0] guard rule | owns: lib/gate.mjs, tests/gate.test.mjs, tests/codex.test.mjs, tests/pi.test.mjs | needs: none | state: todo | check: `node --test tests/gate.test.mjs` exits 0
+- [1] codex hook | owns: hooks/edit-gate | needs: 0 | state: todo | check: `node --test tests/codex.test.mjs` exits 0
+- [2] pi plugin | owns: runtimes/pi.mjs | needs: 0 | state: todo | check: `node --test tests/pi.test.mjs` exits 0
+```
 
-For each task in a wave of one:
+- `owns` is every file the unit may create or change, as paths or a folder. Generated files count. Two units that own the same file need a `needs` path between them, but first ask whether each could own its own file instead.
+- `needs` is `none` or lower unit numbers. Write `none` only when nothing an earlier unit produces is needed.
+- `state` is `todo`, `building` or `done <commit>`.
+- `check` comes last and states what must be true, such as an exit status, a file that exists or an HTTP status. Never a quoted message or a count you predict. Each unit's check must be able to pass with only its `needs` done.
 
-**1. Record BASE.** `git rev-parse HEAD`, before dispatch. Every later check measures against it. Never `HEAD~1`: a task making three commits would have two escape the scope check silently.
+Every done check in the contract is covered by at least one unit. Print the list with one line before it, then carry on without waiting:
 
-**2. Write the brief to a file.** Extract this task's section from the plan verbatim, heading, files, every step, the clause, into a scratch file, and add one line to it: invoke `lazy` before writing any code. Pass the path. Never paste the task into the prompt, and never hand over the whole plan. Everything pasted into a dispatch stays in your context for the rest of the session and is re-read on every later turn.
+> Parallel: <the units that run together>, because <why they are independent>
 
-The line goes in the brief, not beside it. The brief is what the implementer treats as its requirements. Anything else is framing it may reasonably ignore.
+or
 
-**3. Dispatch one fresh subagent.** Its prompt carries: one line on where the task sits, the brief path introduced as its requirements to use verbatim, repo state it cannot infer, interfaces earlier tasks produced that its brief cannot know, and the return contract below. Restrict its tools to what the task needs, plus whatever loads a skill. The brief tells it to invoke `lazy`, and an instruction it has no means to obey is worse than no instruction. A constraint the runtime enforces cannot be talked past. A constraint in prose can.
+> Parallel: none, because <why one owner is better>
 
-A dispatched agent inherits none of this session's modifiers. It starts unaware of them. What you know about how much to build reaches the implementer only if the brief says so, and naming the skill beats restating it: the ladder has one home.
+If the units file already exists, this is a resumed run. Keep every `done` unit, set a `building` unit with nothing landed back to `todo`, and continue from there.
 
-**4. Run the clause.** Execute the task's `→ verify:` command yourself. Its exit status decides. This is the gate. There is no reviewer.
+## 2. Shared parts first
 
-**5. Check scope.** `git diff --name-only BASE..HEAD` must be a subset of the task's files. Every changed line traces to the task that authorised it.
+With more than one unit, unit 0 lands alone before any other starts. It holds what the `first` line names: code the others call, the types and signatures from the contract's `## Shape` with bodies that throw where a later unit fills them in, and the tests for the later units' done checks.
 
-Then tick the task's checkboxes and commit that plan update on its own, so the plan always states what actually happened.
+The tests for later units must run and fail because the behaviour is missing, not because an import or a name is wrong. Run them yourself and read the failure.
 
-## Return contract
+The agents that write the behaviour do not own these tests, so none of them can bend a test to fit its code. With a single unit, or units that share nothing, skip unit 0. Each unit then writes its own tests, and `verify` reads them for honesty.
 
-Three statuses. Branch on the first field.
+## 3. Waves
 
-- **`done`**: commits made as `sha: subject`, the command run and its exit status, and a `concerns` string, empty if none. Concerns are recorded, not acted on.
-- **`blocked`**: cannot be completed as written. What was tried and why it stopped. Not a retry request.
-- **`needs-input`**: a genuine ambiguity in the plan. The blocking step quoted verbatim, what was attempted from the brief alone, and two or more options. Roll back to BASE before returning, so a halt never leaves partial work.
+A wave is every `todo` unit whose needs are all `done`, in order, as many as the machine has room for. A unit that owns a file another unit in the wave owns waits for a later wave.
+
+There is no fixed maximum. Before each wave with more than one unit ready, measure what is free right now: idle CPU cores (the core count minus the current load), available memory, and disk space where the worktrees go. Then work out how many units fit:
+
+- CPU: 2 idle cores for each unit.
+- Memory: what one unit's install and check use at their peak, or 2 GB for each unit when you have not seen it. Leave a quarter of the available memory for the user.
+- Disk: one checkout plus its installed dependencies for each unit. Leave a tenth of the disk free. If the project itself sits in memory (`tmpfs`), count their size as memory.
+
+The smallest of the three is the size of the wave, and never less than 1. When the machine cannot be measured, use 3. Units that do not fit wait for the next wave. If the runtime refuses to start more agents, the rest wait too. Print one line before dispatching:
+
+> Wave: <how many> of <how many ready> units, limited by <CPU | memory | disk | the runtime | nothing, all fit | not measured, default 3>
+
+Before each wave, run `git hash-object` on the contract. If it differs from `hash:`, someone changed the contract without approval: stop and show the difference.
+
+**A wave of one** runs on the run branch. Record BASE as `git rev-parse HEAD`, dispatch, then check it as below.
+
+**A wave of more than one** gives each unit its own worktree:
+
+1. Record BASE as the run branch's HEAD. For each unit, run `git worktree add -b exec/<BASE>-unit-<N> <dir> BASE`, with `<BASE>` its first 7 characters and `<dir>` the path `.vibe-worktrees/exec-<BASE>-unit-<N>` in the main checkout, written out in full. Keep it inside the project: a runtime that may edit the project without asking often refuses to write anywhere else, and an unattended run has nobody to ask. Install the project's dependencies there the way the run branch has them, such as `npm ci`.
+2. Dispatch every agent in the background at once, each told its worktree path and to work and commit only there.
+3. When every agent has returned, check each unit inside its worktree.
+4. In order, for each unit that passed: `git cherry-pick BASE..exec/<BASE>-unit-<N>` onto the run branch, run its check again there, and set it `done`.
+5. Remove each landed unit's worktree with `git worktree remove <dir>` and its branch with `git branch -D exec/<BASE>-unit-<N>`. These are the only worktrees and branches `exec` deletes, and only ones it created in this run.
+
+If the runtime cannot dispatch subagents at once, run the wave's units one at a time on the run branch.
+
+## 4. The dispatch
+
+Each prompt stands alone and carries:
+
+- The goal, in one line, and the contract's absolute path, to read in full first and never edit.
+- The unit's line, copied from the units file, and where to work.
+- What earlier units produced that the contract does not say.
+- Invoke `lazy` and `plain` before writing any code. A dispatched agent inherits none of this session's modifiers.
+- Read the code around the unit and follow its patterns. The inside of the unit is the agent's to design. The interfaces in `## Shape` are not.
+- For a unit large enough to have independent parts of its own: how many agents it may start itself, which is the room the wave left over. It commits what those parts share first, gives each its own files, and answers for all of it. Leave this line out when there is no room or the runtime does not let a subagent start others.
+- Change only files in `owns`. When another file has to change, stop and return `blocked` naming it.
+- Run the check, commit, and return in the shape below.
+
+Give it the tools the unit needs, plus whatever loads a skill.
+
+Name the model on every dispatch. An omitted one inherits this session's, which is a cost decision made by accident. The agent designs its unit, so use the standard tier. Use the cheap tier only for mechanical work such as renames, and a stronger one for a unit that failed for lack of judgement.
+
+The agent returns one of three:
+
+- **`done`**: the commits as `sha: subject`, the check with its exit status, and any concerns. Concerns are recorded, not acted on.
+- **`blocked`**: it cannot be built as cut. What was tried, why it stopped, and any file outside `owns` it needs.
+- **`needs-input`**: the contract is silent or reads two ways. The line quoted, and two or more options. It rolls back to BASE first, so a halt never leaves partial work.
+
+## 5. Check every unit yourself
+
+The agent's word is not evidence. For each `done`:
+
+1. Run the unit's check. Its exit status decides.
+2. `git diff --name-only BASE..<its head>` must stay inside `owns`. Never measure against `HEAD~1`: a unit making three commits would have two escape.
+
+After each wave lands, before the next one:
+
+1. Run the check of every `done` unit again on the run branch. This is what catches one unit undoing another.
+2. Read the contract's goal, limits and not-doing list again, and compare them with `git diff --stat` since `base:`. Work that serves none of them has drifted: halt and name it.
+3. Recut the units not yet started if this wave showed the cut was wrong. You may split, merge, reorder or add units and change what they own. You may never touch the contract.
 
 ## Repair nothing
 
-On anything that is not `done`, halt and route. Never fix it here.
+On anything that fails, land the units of the wave that passed, leave a failed unit's worktree in place, start no further wave, and route:
 
-- **`needs-input`**: surface the question verbatim, wait. On an answer, the plan is amended by `plan`, in its own commit, then the task is dispatched fresh. Never patch the plan inline mid-loop: the plan and the work drift apart, and the drift is only found later, by a reviewer.
-- **`blocked`**: surface, stop the run.
-- **Clause fails**: halt. The task's own criterion said no. A failed clause is a failure with no diagnosis, which is what `debug` is for.
-- **Scope violation**: halt, name the offending paths.
+- **`needs-input`**: show the question word for word and wait. The answer goes into the contract through `brainstorm`, then the unit is dispatched fresh.
+- **`blocked` on a file outside `owns`**: when no unfinished unit owns it and the contract allows the change, add it to `owns`, say so, and dispatch fresh. This is a recut, not a halt.
+- **`blocked` for any other reason**: show it and stop the run.
+- **A check fails**, in the worktree or after landing: `debug`. A failed check has no diagnosis yet.
+- **A change outside `owns`**: halt and name the paths.
 
-A halt leaves the branch as it was at the last completed task.
+A fix that `debug` or `verify` routes here becomes a new unit at the end of the list, with its guard test in `owns` and in `check`.
 
 ## Never
 
-- Never put two tasks that share a file in one wave. They conflict.
-- Never fix a finding yourself. Your context is for coordination, and a fix you make skips the gate.
-- Never re-dispatch an unchanged brief after a halt. If it stopped, something has to change first.
-- Never batch commits across tasks.
-
-## Name the model
-
-Every dispatch names its model explicitly. An omitted model inherits this session's, which is usually the most expensive one available, on tasks that rarely need it.
-
-Choose by task shape, not by importance:
-
-- **Cheap tier**: the brief carries the full code and the steps are mechanical.
-- **Standard tier**: the steps require judgement the brief cannot spell out.
-
-Naming it is the point. A dispatch with no model is a cost decision made by accident.
+- Never put two units that own the same file in one wave.
+- Never fix a finding yourself. A fix you make skips the check.
+- Never dispatch an unchanged brief again after a failure. Something has to change first.
+- Never edit, weaken or reinterpret the contract, or a unit's check, to get past a failure.
 
 ## Handoff
 
-When every task is complete, the plan file is fully ticked and the branch holds one or more commits per task. The next skill is `verify`. Say plainly what ran and what remains unproven.
+When every unit is `done`, the next skill is `verify`, with the paths of the contract and the units file. Say plainly what ran and what remains unproven.

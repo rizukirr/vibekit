@@ -57,13 +57,13 @@ One short sentence for emphasis is fine. The tell is a run of them.
 
 A heading followed by a definition is fine. The tell is a restatement.
 
-An alternative is fine when it is weighed and its trade-offs are given. The tell is one raised and dropped in the same clause. `brainstorm` requires two or three approaches with trade-offs and an Alternatives considered section, and rule 11 never overrides that.
+An alternative is fine when it is weighed and its trade-offs are given. The tell is one raised and dropped in the same clause. `brainstorm` requires two or three approaches with trade-offs and a contract records the ones turned down, and rule 11 never overrides that.
 
 Prior behaviour is fine in a changelog, a migration note, a release note, a root cause or a commit message. The tell is it appearing in a description of current behaviour. `debug` produces root causes and `exec` writes commit messages, and rule 13 never overrides either.
 
 ## Where this applies
 
-Every string that leaves the session. Prose to the user, code comments, docstrings, commit messages, PR bodies, markdown docs, specs and plans.
+Every string that leaves the session. Prose to the user, code comments, docstrings, commit messages, PR bodies, markdown docs and contracts.
 
 The one exception is text a skill requires reproduced verbatim. When an instruction says to output something word for word, output it word for word, banned characters included, and the rule yields.
 

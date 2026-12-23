@@ -14,7 +14,7 @@ An entry point, not a stage. The pipeline is already wired: every skill's `Hando
 
 Invoke `brainstorm` with the user's intent. Stop there.
 
-`brainstorm` gates the design, hands to `plan`, `plan` hands to `exec`, `exec` hands to `verify`, and a failed check goes to `debug`. None of that is your business to restate or to sequence.
+`brainstorm` gates the design and hands to `exec`, `exec` hands to `verify`, and a failed check goes to `debug`. None of that is your business to restate or to sequence.
 
 ## Never
 

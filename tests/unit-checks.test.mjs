@@ -1,4 +1,4 @@
-// tests/plan-clauses.test.mjs
+// tests/unit-checks.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isPredicate } from '../evals/score.mjs'

@@ -1,6 +1,6 @@
 ---
 name: terse
-description: Use at the start of every session. Compress narration, never artifacts. Questions, evidence, specs, plans and warnings stay verbatim. Stays on after.
+description: Use at the start of every session. Compress narration, never artifacts. Questions, evidence, contracts and warnings stay verbatim. Stays on after.
 trigger: First response of the session, invoke once, then it stays on
 gate: none
 ---
@@ -33,8 +33,8 @@ Narration is consumed once, by a human, in the moment. Artifacts are parsed late
 
 - Every question asked of the user, and the user's answers when quoted back.
 - Constraints, requirements and success criteria.
-- Specs, plans, verification reports and reviews: downstream agents parse these verbatim.
-- Brief CONSTRAINTS blocks dispatched to subagents.
+- Contracts, units files, verification reports and reviews: downstream agents parse these verbatim.
+- Briefs dispatched to subagents.
 - Evidence: test output, error messages, diffs, command output and exit codes.
 - Code blocks, commit messages and PR bodies.
 - Destructive-operation warnings and irreversible-action confirmations.
@@ -81,7 +81,7 @@ Two more, from the same family:
 
 ### The exemption
 
-Rules 4, 5 and 9 govern **narration only**. None of them touches anything on the never-compress list: a findings list, a blocker enumeration, a goals walk, a question to the user, quoted evidence, a destructive-operation warning.
+Rules 4, 5 and 9 govern **narration only**. None of them touches anything on the never-compress list: a findings list, a blocker enumeration, a done walk, a question to the user, quoted evidence, a destructive-operation warning.
 
 A cap that can truncate findings is a licence to drop the sixth blocker. The rules above shorten what you say about the work. They never shorten the work's own output.
 
