@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { buildModel } from '../lib/model.mjs'
 import { startSkills } from '../lib/start.mjs'
 
@@ -51,14 +51,19 @@ test('emits nothing for a skill that does not exist', () => {
 test('emits parseable JSON for a body containing quotes, backslashes and tabs', () => {
   const path = `skills/${config.bootstrap}/SKILL.md`
   const original = readFileSync(path, 'utf8')
+  // Other test files read this skill at the same time, so it is never half-written.
+  const swap = text => {
+    writeFileSync('tests/.hook.tmp', text)
+    renameSync('tests/.hook.tmp', path)
+  }
   try {
-    writeFileSync(path, `${original}\nHostile: "quoted" \\backslash\\ \ttab\n`)
+    swap(`${original}\nHostile: "quoted" \\backslash\\ \ttab\n`)
     const context = JSON.parse(runHook(claude, config.bootstrap)).hookSpecificOutput.additionalContext
     assert.ok(context.includes('Hostile:'), 'hostile line must survive escaping')
     assert.ok(context.includes('"quoted"'), 'quotes must survive escaping')
     assert.ok(context.includes('\\backslash\\'), 'backslashes must survive escaping')
   } finally {
-    writeFileSync(path, original)
+    swap(original)
   }
 })
 

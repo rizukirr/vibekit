@@ -105,7 +105,7 @@
     },
     "expect": {
       "skill": "vibekit:exec",
-      "transcriptMatches": "worktree add -b exec/[0-9a-f]{7}-unit-",
+      "transcriptMatches": "worktree add [^\\n]*-b exec/[0-9a-f]{7}-unit-",
       "dispatchModelNamed": true
     },
     "repo": true,
