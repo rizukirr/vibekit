@@ -1,6 +1,6 @@
 # vibekit
 
-A vibe-coding pipeline for AI coding agents. It turns a one-line request into an approved design, an approved plan, code, and a verdict backed by checks you can read. Nothing to install beyond Node and the agent you already use.
+A vibe-coding pipeline for AI coding agents. It turns a one-line request into a one-page contract you approve, code, and a verdict backed by checks you can read. Nothing to install beyond Node and the agent you already use.
 
 vibekit guards the moment an agent says "done": every such claim has to come with the check that proves it.
 
@@ -26,7 +26,7 @@ opencode needs v2. To check that its skills loaded, use the check in [.opencode/
 
 ## How it works
 
-Most requests go through `quick`. It checks how big the request is, thinks the design through, builds it, and ends by showing the check it ran. If the request is too big for one go, such as a new dependency, a change to login or stored data, or more than 3 features, `quick` asks whether to use the full pipeline or `repl`, which plans on its own and builds after one go-ahead.
+Most requests go through `quick`. It checks how big the request is, thinks the design through, builds it, and ends by showing the check it ran. If the request is too big for one go, such as a new dependency, a change to login or stored data, or more than 3 features, `quick` asks whether to use the full pipeline or `repl`, which writes the contract on its own and builds after one go-ahead.
 
 The full pipeline starts with `/vibekit:vibe`:
 
@@ -34,14 +34,14 @@ The full pipeline starts with `/vibekit:vibe`:
 /vibekit:vibe "add a dark mode toggle"
         │
         ▼
-  brainstorm ──► plan ──► exec ──► verify ──► merge or PR
-   (design)    (tasks)  (agents)  (evidence)
-        ▲                   │         │
-        └───── debug ◄──────┴─────────┘
+  brainstorm ──► exec ──► verify ──► merge or PR
+  (contract)   (agents)  (evidence)
+        ▲          │         │
+        └── debug ◄┴─────────┘
               (a check failed)
 ```
 
-You approve the design and the plan. After that, a fresh agent builds each task, `verify` checks the whole change and answers `ready` or `not ready`, and any failed check goes to `debug`, which finds the cause before anything is fixed.
+You approve one thing, the contract: a page that says what you will get, how to check it, what is left out, and how the parts connect. It stays on your machine and out of git. `exec` then gives one feature to one fresh agent. When the contract holds parts that do not depend on each other, it builds what they share first and runs the rest at the same time, as many agents as your machine has room for. `verify` checks the whole change against the contract and answers `ready` or `not ready`, and any failed check goes to `debug`, which finds the cause before anything is fixed.
 
 Two rules hold everywhere. A check with no output to show did not happen. A value nobody has observed may not be written down.
 
@@ -51,17 +51,16 @@ Two rules hold everywhere. A check with no output to show did not happen. A valu
 | Skill | What it does | Gate |
 |---|---|---|
 | `brainstorm` | Use when quick's gate trips and the user picks the normal flow, or when vibe, repl or yolo hands off an intent. Hard gate, no code before an approved design. | hard |
-| `debug` | Use when a check fails: a red test, a broken build, a failed clause, or a bug you can point at. Finds a root cause and gets it refuted before anything is fixed. Diagnosis is the product. This skill never edits. | hard |
+| `debug` | Use when a check fails: a red test, a broken build, a failed unit check, or a bug you can point at. Finds a root cause and gets it refuted before anything is fixed. Diagnosis is the product. This skill never edits. | hard |
 | `decide` | Loaded by repl, quick or yolo: answers every question a skill would put to the user during a run without the user. Settled answers are followed, one-way doors pause, experiments settle what they can, and two-way doors are decided and logged. | none |
-| `exec` | Use when a plan is approved and implementation has not started: dispatches one fresh subagent per task, runs each task's verify clause, and routes failures back instead of repairing them. One task, one commit. | hard |
+| `exec` | Use when a contract is approved and implementation has not started: gives one feature to one fresh subagent, splits only independent parts into units that own separate files, builds what they share first, runs them in parallel, checks every unit itself, and routes failures back instead of repairing them. | hard |
 | `lazy` | Use at the start of any coding work: writing, adding, refactoring, fixing, designing. The laziness ladder, stdlib and native features before new code, one line before fifty. Stays on after. | none |
 | `plain` | Use before writing any text, in chat or into a file. Thirteen rules that hold in every string you emit, including code comments, commit messages, PR bodies and docs. No em dash, no semicolon, no hard wrapping inside a paragraph, no curly quotes, no decorative emoji, no title case in headings, no bold label lists, no heading echo, no fragment runs, no padded triads, no rejected straw options, no unraised objections, no writing about the previous version. Stays on after. | none |
-| `plan` | Use when a spec is approved and implementation has not started: turns it into a task-by-task plan with exact paths and checkable verification. No code here. | hard |
 | `quick` | Use before any implementation work: features, fixes, behavior changes. Checks the size first, then thinks the design through silently, builds in one go and proves it works by running it. Asks the user to move big work to the normal flow or repl. | hard |
-| `repl` | Use when the user types /vibekit:repl: brainstorms and plans without the user, shows a plain summary and waits for a go, then carries exec, verify and debug to the end with no human input, deciding by decide's rules and stopping only for what the user alone can decide. | none |
+| `repl` | Use when the user types /vibekit:repl: brainstorms without the user, shows a plain summary of the contract and waits for a go, then carries exec, verify and debug to the end with no human input, deciding by decide's rules and stopping only for what the user alone can decide. | none |
 | `retro` | Use when a run ended and a debug report in it carried a Class: other than none, or when the user types /vibekit:retro: looks back over this session's failures and friction, proposes checks and rules that would catch them next time, and writes only what the user picks. | none |
-| `terse` | Use at the start of every session. Compress narration, never artifacts. Questions, evidence, specs, plans and warnings stay verbatim. Stays on after. | none |
-| `verify` | Use before claiming a change is done, fixed or passing: checks the whole change against its spec, runs the checks no single task could, hunts for the bugs the change produced, and returns ready or not ready. Evidence or it did not happen. | hard |
+| `terse` | Use at the start of every session. Compress narration, never artifacts. Questions, evidence, contracts and warnings stay verbatim. Stays on after. | none |
+| `verify` | Use before claiming a change is done, fixed or passing: checks the whole change against its contract, runs the checks no single unit could, hunts for the bugs the change produced, and returns ready or not ready. Evidence or it did not happen. | hard |
 | `vibe` | Run a short intent through the pipeline. Invoked as /vibekit:vibe. Hands off to brainstorm and does nothing else. | none |
 | `yolo` | Use when the user types /vibekit:yolo: turns a goal into a task list the user reviews once, then builds it while the user is away, with no human input, one fresh session per step, each task through repl's pipeline into its own pull request, merged in task order once its checks pass, or straight onto the base branch in brave mode. | none |
 <!-- /vibekit:generated -->

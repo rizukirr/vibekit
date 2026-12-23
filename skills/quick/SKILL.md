@@ -31,7 +31,7 @@ None tripped: go to step 2.
 
 Any tripped: stop before any edit and ask the user, in this shape:
 
-> This needs a full run: <the item, in plain words>. Done in one go, <what could go wrong, in plain words, for example: nobody checks the design between the parts, so the result may not be what you meant>. Pick one: the normal flow (I ask you a few questions, write a spec and a plan, then build), or `repl` (I plan alone, show you a summary, then build without stopping). Or say "quick anyway" to keep going here.
+> This needs a full run: <the item, in plain words>. Done in one go, <what could go wrong, in plain words, for example: nobody checks the design between the parts, so the result may not be what you meant>. Pick one: the normal flow (I ask you a few questions, we agree on one page that says what done looks like, then I build), or `repl` (I write that page alone, show you a summary, then build without stopping). Or say "quick anyway" to keep going here.
 
 Write it in words a 12-year-old would follow, with no file paths, function names or jargon unless the user used them first.
 
@@ -41,7 +41,7 @@ On the normal flow, invoke `brainstorm` with the intent. On `repl`, invoke `repl
 
 Invoke `decide`. Then do brainstorm's thinking without the user and without files: trace every file the change touches, form the one challenge to the framing, and pick the laziest approach on `lazy`'s ladder that meets the request. Every question brainstorm would ask, you answer by `decide`.
 
-No spec file, no plan file, no decision log, and no subagent that writes.
+No contract file, no units file, no decision log, and no subagent that writes.
 
 You read alone by default. A subagent starts from a fresh context, so it costs far more than the few files it would read. Send read-only subagents only when the reading is large and splits into two or more separate areas, each needing several files or outside docs. Give each one area and a cheap model, tell it to change nothing and return a short summary, and dispatch them all at once in the background. On a runtime that cannot run subagents at once, read the areas one after another yourself.
 

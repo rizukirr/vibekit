@@ -32,6 +32,6 @@ opencode api skill.list -H "x-opencode-directory:$PWD" | grep -c '"id":"quick"'
 
 It prints `1` when the skills are registered and `0` when they are not. `opencode plugin list` is no check here: it can print `No plugins found` while the plugin is loaded.
 
-If you already have a skill with the same name as a vibekit skill, opencode uses yours and drops the vibekit one without a warning. The vibekit skill names are common words such as `plan`, `debug` and `verify`, so check for a clash.
+If you already have a skill with the same name as a vibekit skill, opencode uses yours and drops the vibekit one without a warning. The vibekit skill names are common words such as `debug`, `quick` and `verify`, so check for a clash.
 
 Each runtime installs separately; installing here does not affect any other.

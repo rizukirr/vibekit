@@ -1,7 +1,7 @@
 // tests/eval-score.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { scoreScenario, compare, verifyClauses, isPredicate } from '../evals/score.mjs'
+import { scoreScenario, compare, unitChecks, isPredicate } from '../evals/score.mjs'
 
 const ok = (skills = [], tools = []) => ({ ok: true, skills, tools, usage: { cache_creation_input_tokens: 100, output_tokens: 10 }, cost: 0.01 })
 const fired = () => ok([{ name: 'vibekit:example-plain', index: 0 }], [{ name: 'Skill', index: 0 }])
@@ -125,29 +125,29 @@ test('after expectation fails when the prerequisite fired later', () => {
 const produced = (files, seeded = {}) => [{ ok: true, skills: [], tools: [], files, seeded }]
 
 test('fileMatching requires at least one produced file on the path', () => {
-  const scenario = { id: 'p', expect: { fileMatching: '^docs/plans/.*\\.md$' } }
-  assert.equal(scoreScenario(scenario, produced({ 'docs/plans/a.md': 'x' })).rate, 1)
+  const scenario = { id: 'p', expect: { fileMatching: '^units/.*\\.md$' } }
+  assert.equal(scoreScenario(scenario, produced({ 'units/a.md': 'x' })).rate, 1)
   assert.equal(scoreScenario(scenario, produced({ 'notes.md': 'x' })).rate, 0)
 })
 
 test('onlyNewFilesMatching fails on a new file outside the allowed path', () => {
-  const scenario = { id: 'p', expect: { onlyNewFilesMatching: '^docs/plans/' } }
-  const seeded = { 'docs/specs/s.md': 'seed' }
-  const okFiles = { 'docs/specs/s.md': 'seed', 'docs/plans/a.md': 'x' }
-  const badFiles = { 'docs/specs/s.md': 'seed', 'src/index.js': 'x' }
+  const scenario = { id: 'p', expect: { onlyNewFilesMatching: '^units/' } }
+  const seeded = { 'contracts/s.md': 'seed' }
+  const okFiles = { 'contracts/s.md': 'seed', 'units/a.md': 'x' }
+  const badFiles = { 'contracts/s.md': 'seed', 'src/index.js': 'x' }
   assert.equal(scoreScenario(scenario, produced(okFiles, seeded)).rate, 1)
   assert.equal(scoreScenario(scenario, produced(badFiles, seeded)).rate, 0)
 })
 
 test('onlyNewFilesMatching fails when a seeded file was modified', () => {
-  const scenario = { id: 'p', expect: { onlyNewFilesMatching: '^docs/plans/' } }
-  const seeded = { 'docs/specs/s.md': 'seed' }
-  const edited = { 'docs/specs/s.md': 'seed, edited' }
+  const scenario = { id: 'p', expect: { onlyNewFilesMatching: '^units/' } }
+  const seeded = { 'contracts/s.md': 'seed' }
+  const edited = { 'contracts/s.md': 'seed, edited' }
   assert.equal(scoreScenario(scenario, produced(edited, seeded)).rate, 0)
 })
 
-const planWith = clause => ({ 'docs/plans/a.md': `### Task 1: thing → verify: ${clause}\n\nbody\n` })
-const scenario4 = { id: 'p', expect: { verifyClauses: 'predicate' } }
+const planWith = clause => ({ 'units/a.md': `- [1] thing | owns: a.js | needs: none | state: todo | check: ${clause}\n\nbody\n` })
+const scenario4 = { id: 'p', expect: { unitChecks: 'predicate' } }
 const rateOf = files => scoreScenario(scenario4, produced(files, {})).rate
 
 test('predicate clauses pass', () => {
@@ -163,7 +163,7 @@ test('a quoted string in a clause is a predicted transcript', () => {
   assert.equal(rateOf(planWith("test fails with 'fn is not defined'")), 0)
 })
 
-// Every clause in this repo's own plans names its command in a code span.
+// Every check the exec skill shows names its command in a code span.
 // Rejecting backticks would flag all of them and measure nothing.
 test('a backticked command is not a quoted string', () => {
   assert.equal(rateOf(planWith('`npm test` exits 0')), 1)
@@ -189,35 +189,35 @@ test('a spelled-out threshold is still a predicate', () => {
 })
 
 test('clauses in seeded files are not scored', () => {
-  const seeded = { 'docs/specs/s.md': '### Task 1: x → verify: "quoted"\n' }
+  const seeded = { 'contracts/s.md': '- [1] x | owns: a.js | needs: none | state: todo | check: "quoted"\n' }
   assert.equal(scoreScenario(scenario4, produced({ ...seeded }, seeded)).rate, 1)
 })
 
-test('tasksHaveVerify fails a task header with no clause', () => {
-  const s = { id: 'p', expect: { tasksHaveVerify: true } }
-  const good = { 'docs/plans/a.md': '### Task 1: thing → verify: npm test exits 0\n' }
-  const bad = { 'docs/plans/a.md': '### Task 1: thing\n' }
+test('unitsHaveCheck fails a unit with no check', () => {
+  const s = { id: 'p', expect: { unitsHaveCheck: true } }
+  const good = { 'units/a.md': '- [1] thing | owns: a.js | needs: none | state: todo | check: npm test exits 0\n' }
+  const bad = { 'units/a.md': '- [1] thing | owns: a.js | needs: none | state: todo\n' }
   assert.equal(scoreScenario(s, produced(good, {})).rate, 1)
   assert.equal(scoreScenario(s, produced(bad, {})).rate, 0)
 })
 
 test('a clause inside a fenced block is documentation, not a clause', () => {
-  const doc = '### Task 1: real → verify: `npm test` exits 0\n\n```\n### Task 9: fake → verify: fails with "boom"\n```\n'
-  assert.deepEqual(verifyClauses(doc).length, 1)
+  const doc = '- [1] real | owns: a.js | needs: none | state: todo | check: `npm test` exits 0\n\n```\n- [9] fake | owns: a.js | needs: none | state: todo | check: fails with "boom"\n```\n'
+  assert.deepEqual(unitChecks(doc).length, 1)
 })
 
 // A bare rate says one run in five broke a rule without saying which. The
 // reason is the whole question when the rule itself is under test.
 test('a sub-1.00 rate names the expectation that failed', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
-  const bad = { 'docs/plans/a.md': '### Task 1: x → verify: fails with "boom"\n' }
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
+  const bad = { 'units/a.md': '- [1] x | owns: a.js | needs: none | state: todo | check: fails with "boom"\n' }
   const result = scoreScenario(s, [...produced(bad, {}), ...produced(planWith('`npm test` exits 0'), {})])
   assert.equal(result.rate, 0.5)
-  assert.deepEqual(result.failures, ['non-predicate clause in docs/plans/a.md: fails with "boom"'])
+  assert.deepEqual(result.failures, ['non-predicate check in units/a.md: fails with "boom"'])
 })
 
 test('a satisfied scenario reports no failures', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
   assert.deepEqual(scoreScenario(s, produced(planWith('`npm test` exits 0'), {})).failures, [])
 })
 
@@ -239,16 +239,16 @@ test('widening exit status did not admit predicted output', () => {
 // The session directory is deleted, so without this a disputed false positive
 // can only ever be argued about.
 test('a failing run keeps the artefact that failed', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
-  const bad = { 'docs/plans/a.md': '### Task 1: x → verify: fails with "boom"\n' }
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
+  const bad = { 'units/a.md': '- [1] x | owns: a.js | needs: none | state: todo | check: fails with "boom"\n' }
   const r = scoreScenario(s, produced(bad, {}))
   assert.deepEqual(r.failedArtifacts, [bad])
 })
 
 test('passing runs and seeded fixtures are not stored', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
-  const seeded = { 'docs/specs/s.md': 'seed' }
-  const files = { ...seeded, 'docs/plans/a.md': '### Task 1: x → verify: `npm test` exits 0\n' }
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
+  const seeded = { 'contracts/s.md': 'seed' }
+  const files = { ...seeded, 'units/a.md': '- [1] x | owns: a.js | needs: none | state: todo | check: `npm test` exits 0\n' }
   assert.deepEqual(scoreScenario(s, produced(files, seeded)).failedArtifacts, [])
 })
 
@@ -265,35 +265,22 @@ test('stripping spans did not stop quotes in prose being caught', () => {
   assert.equal(isPredicate(' `wc -l` reports 214 lines'), false)
 })
 
-// A real agent-written plan used `## Task 1:` while the check matched only
-// `###`, so it found no headers and passed vacuously. A check that cannot fail
-// is not a check.
-test('tasksHaveVerify matches the heading levels agents actually use', () => {
-  const s = { id: 'p', expect: { tasksHaveVerify: true } }
-  for (const h of ['##', '###', '####']) {
-    const good = { 'docs/plans/a.md': `${h} Task 1: x → verify: \`npm test\` exits 0\n` }
-    const bad = { 'docs/plans/a.md': `${h} Task 1: x\n` }
-    assert.equal(scoreScenario(s, produced(good, {})).rate, 1, `${h} good`)
-    assert.equal(scoreScenario(s, produced(bad, {})).rate, 0, `${h} bad`)
-  }
-})
-
 // A real plan documented its own compliance, "one of the three permitted
 // predicate forms", and the word three was read as a stale count. Clauses
-// live in task headers; anything else mentioning the marker is prose.
+// live on unit lines; anything else mentioning the marker is prose.
 test('prose about the rule is not a clause', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
   const doc = {
-    'docs/plans/a.md':
-      '### Task 1: thing → verify: `npm test` exit status 0\n\n' +
-      '3. **Clauses.** The single `→ verify:` clause is one of the three permitted forms.\n',
+    'units/a.md':
+      '- [1] thing | owns: a.js | needs: none | state: todo | check: `npm test` exit status 0\n\n' +
+      '3. **Clauses.** The single `| check:` field is one of the three permitted forms.\n',
   }
   assert.equal(scoreScenario(s, produced(doc, {})).rate, 1)
 })
 
-test('a bad clause in a task header is still caught', () => {
-  const s = { id: 'p', expect: { verifyClauses: 'predicate' } }
-  const doc = { 'docs/plans/a.md': '### Task 1: thing → verify: fails with "boom"\n' }
+test('a bad clause on a unit line is still caught', () => {
+  const s = { id: 'p', expect: { unitChecks: 'predicate' } }
+  const doc = { 'units/a.md': '- [1] thing | owns: a.js | needs: none | state: todo | check: fails with "boom"\n' }
   assert.equal(scoreScenario(s, produced(doc, {})).rate, 0)
 })
 
@@ -381,7 +368,7 @@ test('every implemented key is accepted', () => {
       skill: 'vibekit:example-plain', before: [], after: [],
       transcriptContains: '', transcriptMatches: '',
       fileMatching: '.', onlyNewFilesMatching: '.',
-      verifyClauses: 'predicate', tasksHaveVerify: true,
+      unitChecks: 'predicate', unitsHaveCheck: true,
       dispatchModelNamed: false,
     },
   }

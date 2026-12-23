@@ -8,12 +8,11 @@ Guardrailed vibe-coding pipeline. Skills auto-trigger at their trigger points. I
 | Trigger condition | Skill | Gate |
 |---|---|---|
 | Escalated by quick, or invoked by vibe, repl or yolo | `brainstorm` | hard |
-| A check failed: verify returned not ready on a failed check, an exec clause failed, or a failure was reported | `debug` | hard |
+| A check failed: verify returned not ready on a failed check, a unit check failed in exec, or a failure was reported | `debug` | hard |
 | Loaded by repl, quick or yolo at the start of its run, never fires on its own | `decide` | none |
-| Plan approved, implementation not yet started | `exec` | hard |
+| Contract approved, implementation not yet started | `exec` | hard |
 | First moment of any coding work, invoke once, then it stays on | `lazy` | none |
 | Before the first text of the session is written, whether prose or a file, invoke once, then it stays on | `plain` | none |
-| Spec approved, implementation not yet started | `plan` | hard |
 | About to start creative or implementation work, before code is written | `quick` | hard |
 | Invoked explicitly as a slash command, never fires on its own | `repl` | none |
 | A run ended, and a debug report in it carried a Class: other than none | `retro` | none |

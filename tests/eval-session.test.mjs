@@ -64,16 +64,16 @@ test('returns the parsed transcript', () => {
 
 test('seeds scenario files into the session cwd before the run', () => {
   const calls = []
-  const seeded = { 'docs/specs/x-design.md': '---\nstatus: approved\n---\n' }
+  const seeded = { 'contracts/x-design.md': '---\nstatus: approved\n---\n' }
   const spawn = (cmd, args, opts) => {
     calls.push({ cmd, args, opts })
     // Read inside the spawn stub: this is the only moment the cwd is alive
     // and the session would be looking at it.
-    calls[0].seen = readFileSync(join(opts.cwd, 'docs/specs/x-design.md'), 'utf8')
+    calls[0].seen = readFileSync(join(opts.cwd, 'contracts/x-design.md'), 'utf8')
     return { status: 0, stdout: transcript, stderr: '' }
   }
   runSession({ ...scenario, files: seeded }, '/plugins/candidate', spawn)
-  assert.equal(calls[0].seen, seeded['docs/specs/x-design.md'])
+  assert.equal(calls[0].seen, seeded['contracts/x-design.md'])
 })
 
 test('creates parent directories for seeded files', () => {
@@ -95,19 +95,19 @@ test('a scenario with no files still runs', () => {
 
 test('returns files the session produced, keyed by relative path', () => {
   const spawn = (cmd, args, opts) => {
-    mkdirSync(join(opts.cwd, 'docs/plans'), { recursive: true })
-    writeFileSync(join(opts.cwd, 'docs/plans/2026-08-05-thing.md'), '# Plan\n')
+    mkdirSync(join(opts.cwd, 'units'), { recursive: true })
+    writeFileSync(join(opts.cwd, 'units/2026-08-05-thing.md'), '# Plan\n')
     return { status: 0, stdout: transcript, stderr: '' }
   }
   const result = runSession(scenario, '/plugins/candidate', spawn)
-  assert.equal(result.files['docs/plans/2026-08-05-thing.md'], '# Plan\n')
+  assert.equal(result.files['units/2026-08-05-thing.md'], '# Plan\n')
 })
 
 test('returns seeded files alongside produced ones, and records what was seeded', () => {
-  const files = { 'docs/specs/x-design.md': 'seed\n' }
+  const files = { 'contracts/x-design.md': 'seed\n' }
   const result = runSession({ ...scenario, files }, '/plugins/candidate', fakeSpawn([]))
-  assert.equal(result.files['docs/specs/x-design.md'], 'seed\n')
-  assert.equal(result.seeded['docs/specs/x-design.md'], 'seed\n')
+  assert.equal(result.files['contracts/x-design.md'], 'seed\n')
+  assert.equal(result.seeded['contracts/x-design.md'], 'seed\n')
 })
 
 test('skips node_modules so a pathological session cannot blow up the read', () => {

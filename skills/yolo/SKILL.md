@@ -44,8 +44,8 @@ The task worktree is `<tasks file directory>/task-<task>`, on branch `yolo/<topi
 
 1. Check that the repo has an `origin` remote and that the working tree is clean. If one fails, say which in plain words and stop. Record the current branch as the base.
 2. Add `.vibe-worktrees/` to `.git/info/exclude` if it is not there. Never edit `.gitignore`.
-3. If the goal reads more than one way, invoke `brainstorm` with the goal and run its clarifying questions with the user until it reads one way. Stop it there, before any spec: each task gets its own spec later. A goal that already reads one way skips this step.
-4. Invoke `decide` and split the goal into tasks without the user. A task is one thing a user could see or use, small enough for one spec and one plan. A task waits for another when it needs a file, an interface or a passing check the other produces.
+3. If the goal reads more than one way, invoke `brainstorm` with the goal and run its clarifying questions with the user until it reads one way. Stop it there, before any contract: each task gets its own later. A goal that already reads one way skips this step.
+4. Invoke `decide` and split the goal into tasks without the user. A task is one thing a user could see or use, small enough for one contract. A task waits for another when it needs a file, an interface or a passing check the other produces.
 5. Ask for the mode and both limits in one message, word for word, and wait for the reply:
 
 ```
@@ -88,7 +88,7 @@ When the goal gave runs in more than one repository, chain them in one detached 
 
 9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out` and `steps.log` once, then:
 
-- The cause is a one-way door in `decide` (GitHub refuses the merge or the push, `gh` is not logged in, secrets, a trust boundary, a new dependency the task's spec does not name): stop and tell the user what it is and the first thing to do. Only the user can open it.
+- The cause is a one-way door in `decide` (GitHub refuses the merge or the push, `gh` is not logged in, secrets, a trust boundary, a new dependency the task's contract does not name): stop and tell the user what it is and the first thing to do. Only the user can open it.
 - Anything else, such as a failed check, a crashed or hung session, a session that left the tasks file unchanged, or a task `repl` capped: invoke `debug` on it, fix through `exec` in the task's worktree, set the task back to the state it was in before it failed and `status: ready`, write the cause and the fix into `note`, and start the loop again the same way as step 7. Chained runs that did not start yet start after it.
 - At most 2 recoveries per run. A third failure is a dead end: stop and tell the user what failed each time.
 
@@ -113,7 +113,7 @@ In brave mode nothing is ever in `pr open`, so Land and Wait never apply: Build 
 The front of the queue is the lowest-numbered task in `pr open`. Set-aside and skipped tasks are out of the queue. Look at the front only:
 
 - Its checks passed and it merges cleanly: run `gh pr merge <PR> --squash --delete-branch`, then `git worktree remove` its worktree, `git branch -D yolo/<topic>-task-<task>`, and delete the remote branch if it is still there. Set `merged #<PR>`. `-D` is safe here because the squash commit is on the base branch, and it only ever touches a `yolo/` branch this run created.
-- It conflicts with the base branch: in its worktree, rebase onto `origin/<base>`, resolve keeping the intent of both sides, run every `→ verify:` clause of its plan, then `git push --force-with-lease`.
+- It conflicts with the base branch: in its worktree, rebase onto `origin/<base>`, resolve keeping the intent of both sides, run every unit check in its units file and every done check in its contract, then `git push --force-with-lease`.
 - A check failed: invoke `debug` on the failure, fix through `exec` as `repl` does, push, and add one to `rounds`. When `rounds` reaches 3, set it `set aside` with a note, and set every task that waits on it, directly or through another task, to `skipped` with a note naming it.
 - No checks reported, 2 minutes or more after its last push: the repo has no CI, so merge it as above. Its `verify` passed before the pull request opened.
 - Its checks are still running: go on to Build.
@@ -124,16 +124,16 @@ Skip this action once max tasks tasks have left `todo`, or once the deadline has
 
 1. Set it `building` and save the tasks file.
 2. Run `git worktree add -b yolo/<topic>-task-<task> <tasks file directory>/task-<task> origin/<base>`, then install the project's dependencies there the way the base branch has them, such as `npm ci`.
-3. In that worktree, invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
-4. When `repl` ends `done`, take every spec and plan file the task committed out of tracking with `git rm --cached` and commit that. Then move those files, keeping their paths under `docs/`, into `<tasks file directory>/task-<task>.docs/`, so the worktree holds no untracked files and `git worktree remove` works after the merge. In brave mode, go on to Land in brave mode below, in this same step. In normal mode, push the branch, open a pull request against the base with `gh pr create`, and set `pr open #<PR>` and `pr: <link>`.
+3. In that worktree, invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the contract at `<tasks file directory>/task-<task>.contract.md`, the units file beside it as `task-<task>.units.md`, the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
+4. When `repl` ends `done`, in brave mode go on to Land in brave mode below, in this same step. In normal mode, push the branch, open a pull request against the base with `gh pr create`, its body written from the contract as `verify` says, and set `pr open #<PR>` and `pr: <link>`.
 5. When `repl` ends `paused` or `capped`, set the task `set aside` with a note pointing at its resume note, and skip the tasks that wait on it as Land does.
 
 #### Land in brave mode
 
 Work in the task's worktree.
 
-1. Pull: run `git fetch origin`, put the task into one commit with `git reset --soft $(git merge-base HEAD origin/<base>)` and `git commit`, its message saying what the task does, then `git rebase origin/<base>`. The one commit keeps specs and plans out of the base branch's history. On a conflict, resolve it keeping the intent of both sides and run `git rebase --continue`.
-2. Check: run every `→ verify:` clause of the task's plan, from `<tasks file directory>/task-<task>.docs/`, and the project's full test and check commands. Nothing else checks this code before it is in. On a failure, invoke `debug` on it, fix through `exec` as `repl` does, add one to `rounds`, and start again from 1. When `rounds` reaches 3, set the task `set aside` with a note and skip the tasks that wait on it as Land does.
+1. Pull: run `git fetch origin`, put the task into one commit with `git reset --soft $(git merge-base HEAD origin/<base>)` and `git commit`, its message saying what the task does, then `git rebase origin/<base>`. One commit per task keeps the base branch's history readable. On a conflict, resolve it keeping the intent of both sides and run `git rebase --continue`.
+2. Check: run every unit check in the task's units file, every done check in its contract, and the project's full test and check commands. Nothing else checks this code before it is in. On a failure, invoke `debug` on it, fix through `exec` as `repl` does, add one to `rounds`, and start again from 1. When `rounds` reaches 3, set the task `set aside` with a note and skip the tasks that wait on it as Land does.
 3. Push: run `git push origin HEAD:<base>`, never with a force flag. `[rejected]` means someone pushed in between, so start again from 1. After 3 of those in a row, pause the run. `[remote rejected]`, or a login failure, is a door: pause the run.
 4. Run `git worktree remove` on the worktree from the repository root and `git branch -D yolo/<topic>-task-<task>`, and set `merged <short commit>`. `-D` is safe here because the commit is on the base branch.
 

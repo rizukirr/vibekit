@@ -23,7 +23,7 @@ If the session holds no failure and no friction, say there is nothing to propose
 ## Procedure
 
 1. Invoke `lazy`, `terse` and `plain`.
-2. Gather every failure: a `not ready` verdict, a failed `exec` clause, a `debug` report with its `Class:` line. Gather every point of friction: turns lost to a command that failed for a predictable reason, or to searching for something the repo could have pointed to. Each item cites the command, the error or the turn.
+2. Gather every failure: a `not ready` verdict, a failed unit check, a `debug` report with its `Class:` line. Gather every point of friction: turns lost to a command that failed for a predictable reason, or to searching for something the repo could have pointed to. Each item cites the command, the error or the turn.
 3. Read the rules file and the project's test and check commands. Drop any item an existing rule or check already covers. A repo with no tests and no rules file gets that as its first suggestion.
 4. Turn each item into at most one suggestion, of one type:
    - `check`: a mechanical mistake a script can catch.
@@ -55,16 +55,16 @@ Never edit or remove a rule you did not write in this run.
 
 A check is code, and code gets its own author and its own gate. Do not write it.
 
-Write every accepted check into one spec at `docs/specs/YYYY-MM-DD-retro-checks-design.md`, with `status: approved` and the headings `brainstorm` uses. Each check gets a goal: it fails on a fixture that reproduces the session's mistake, and passes on the repo at HEAD. A check that cannot fail is not a check.
+Write every accepted check into one contract at `.vibe-worktrees/retro-checks.contract.md` in the main checkout, with `status: approved` and the headings `brainstorm` uses. First add `.vibe-worktrees/` to the file `git rev-parse --git-path info/exclude` prints, if it is not there. If the file exists from an earlier run, add the date to the new name. Each check gets a done line: it fails on a fixture that reproduces the session's mistake, and passes on the repo at HEAD. A check that cannot fail is not a check.
 
-The spec's constraints include no new dependency. A check that needs one stays out of the spec, and you note that it wants `brainstorm`.
+The contract's limits include no new dependency. A check that needs one stays out of it, and you note that it wants `brainstorm`.
 
-If `git check-ignore` matches the spec path, say the file is ignored and ask before running `git add -f`. Otherwise commit the spec alone, then invoke `plan` with its path. Do not stop to ask: the pick approved the checks, and `plan`'s own review gate stands before any code.
+Then invoke `exec` with its absolute path. Do not stop to ask: the pick approved the checks.
 
 ## Repair nothing
 
-Do not fix the session's code, write a check, or create a branch. The rules file and the check spec are the only files this skill writes.
+Do not fix the session's code, write a check, or create a branch. The rules file and the check contract are the only files this skill writes.
 
 ## Handoff
 
-Hand off to `plan` when the user accepted at least one check. Otherwise there is none.
+Hand off to `exec` when the user accepted at least one check. Otherwise there is none.
