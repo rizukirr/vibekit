@@ -86,6 +86,25 @@ test('goes on slowly when the load is not from anyone here', async () => {
   assert.equal(await run('a start 8 2 2 5 build'), 'go 1: taskset -c 4')
 })
 
+test('on a full computer, two that start in the same instant do not share the slow thread', async () => {
+  const { run, state, file } = setup({ ...quiet, load: busyOn('0-15') })
+  // b writes its line while a is still choosing.
+  const measure = async () => {
+    if (!existsSync(file)) await run('b start 1 1 0 5 build')
+    return state.machine
+  }
+  assert.match(await room('a start 2 1 0 5 build'.split(' '), { file, now: () => state.at, measure }), /^tight cpu/)
+  const between = setup({ ...quiet, load: busyOn('0-15') })
+  let calls = 0
+  const now = () => {
+    // The third look at the clock is after choosing and right before writing.
+    if (++calls === 3) appendFileSync(between.file, '1000 b + 4/1 1 0 5 build\n')
+    return 1000
+  }
+  between.enter('b')
+  assert.match(await room('a start 2 1 0 5 build'.split(' '), { file: between.file, now, measure: async () => between.state.machine }), /^tight cpu/)
+})
+
 test('only real waiting earns a shared thread, and never one of the user', async () => {
   const { run, state } = setup()
   await run('a start 12 12 1 60 build')
@@ -129,6 +148,37 @@ test('a whole discussion: heard and answered while the work runs, and given only
   cut('web-3', '12-13')
   assert.equal(await run('app-10 listen 1'), 'space 2')
   assert.equal(await run('app-10 start 2 2 4 9 ctest'), 'go 2: taskset -c 14-15')
+})
+
+test('work that got less than it asked for hears about free threads, once, with who waits', async () => {
+  const { run, state } = setup()
+  await run('a start 10 10 1 9 build')
+  assert.equal(await run('b start 6 1 1 20 soak, 2 tasks wait'), 'go 2: taskset -c 14-15')
+  await run('c start 4 4 1 5 lint')
+  assert.equal(await run('b listen 0'), 'news\n? c wants 4t least 4t 1G 5m: lint')
+  await run('a done')
+  assert.equal(await run('b listen'), 'more 4\nc wants 4t least 4t 1G 5m: lint')
+  assert.equal(await run('b listen 0'), 'quiet', 'it may leave them to c')
+  assert.match(await run('c start 4 4 1 5 lint'), /^go 4/)
+  assert.equal(await run('b listen 0'), 'more 4', 'the rest is still open')
+  assert.equal(await run('b listen 0'), 'quiet', 'and that is said once as well')
+  state.machine.freeGb = 5
+  assert.equal(await run('b grow 1'), 'no more now', 'not when memory is short')
+  assert.equal(await run('c listen 0'), 'quiet', 'c has all it asked for')
+  assert.match(await run(''), /b runs 2t of 6t on 14-15/)
+})
+
+test('threads given up for someone else are not offered back', async () => {
+  const { run, cut } = setup()
+  await run('a start 12 2 1 9 build')
+  await run('b start 4 4 1 5 test')
+  await run('a listen 0')
+  cut('a', '4-11')
+  assert.equal(await run('a listen 0'), 'quiet')
+  assert.match(await run('b start 4 4 1 5 test'), /^go 4: taskset -c 12-15/)
+  assert.equal(await run('a listen 0'), 'quiet')
+  await run('b done')
+  assert.equal(await run('a listen 0'), 'more 4', 'once b is done they are free for anyone')
 })
 
 test('the same wish is not announced twice', async () => {
@@ -286,25 +336,34 @@ test('six sessions asking in the same instant never get the same thread', { skip
   assert.equal(new Set(given).size, given.length, text)
 })
 
-test('cut moves running work and what it started onto fewer threads, and only your own', { skip: mine.length < 3 }, async () => {
+test('cut and grow move running work and what it started, and only your own', { skip: mine.length < 3 }, async () => {
   const { dir, go } = home()
   const [one, two, three] = mine
   const file = path(dir, '.vibekit', 'yolo.room')
   join('a', '/work', { file })
-  appendFileSync(file, `${Math.floor(Date.now() / 1000)} a + ${one},${two} 1 0 5 build\n`)
+  appendFileSync(file, `${Math.floor(Date.now() / 1000)} a + ${one},${two}/2 1 0 5 build\n`)
   // The scanner reads a template string this close to a process call as an injection.
   const start = on => spawn('taskset', ['-c', String(on), 'sh', '-c', 'sleep 20 & sleep 20; true'])
   const own = start([one, two].join(','))
   const other = start(three)
   const where = pid => spawnSync('taskset', ['-cp', String(pid)], { encoding: 'utf8' }).stdout.split(': ').at(-1).trim()
   const children = pid => spawnSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8' }).stdout.split('\n').map(row => row.trim().split(/\s+/)).filter(([, parent]) => parent === String(pid)).map(([child]) => child)
+  const held = () => fold(readFileSync(file, 'utf8'), Math.floor(Date.now() / 1000)).get('a').hold.on
   try {
     while (children(own.pid).length < 2 || where(other.pid) !== String(three)) await new Promise(done => setTimeout(done, 50))
     assert.match(go('a', 'cut', '1', String(other.pid)).stderr, /not yours to move/)
     assert.equal(where(other.pid), String(three))
     assert.equal(go('a', 'cut', '1', String(own.pid)).stdout, `ok, now on ${one}\n`)
     for (const pid of [own.pid, ...children(own.pid)]) assert.equal(where(pid), String(one))
-    assert.deepEqual(fold(readFileSync(file, 'utf8'), Math.floor(Date.now() / 1000)).get('a').hold.on, [one])
+    assert.deepEqual(held(), [one])
+    // And back again, with this computer's real threads but a quiet load, so it always has room.
+    const machine = { ...quiet, load: Array(Math.max(...mine) + 9).fill(0), keep: [], allowed: [one, two] }
+    const options = { file, measure: async () => machine }
+    await assert.rejects(room(['a', 'grow', String(other.pid)], options), /not yours to move/)
+    assert.deepEqual(held(), [one], 'a failed move takes nothing')
+    assert.equal(await room(['a', 'grow', String(own.pid)], options), `ok, now on ${showThreads([one, two])}`)
+    for (const pid of [own.pid, ...children(own.pid)]) assert.deepEqual(parseThreads(where(pid)), [one, two])
+    assert.equal(await room(['a', 'grow', String(own.pid)], options), 'no more now')
   } finally {
     for (const child of [own, other]) {
       for (const pid of children(child.pid)) process.kill(Number(pid))

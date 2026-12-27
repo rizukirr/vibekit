@@ -27,7 +27,7 @@ room <name> start <threads> <least> <gb> <minutes> <facts>
 
 It is tight when the user would keep fewer than 4 threads, less than 8 GB of memory (RAM), or less than 20 GB on the drive. A small computer keeps a quarter of its memory and drive instead.
 
-Give the tool the same number as well: `make -j6`, `ninja -j6`, `cargo build -j 6`, `ctest -j6`, `CMAKE_BUILD_PARALLEL_LEVEL=6`, `GOMAXPROCS=6`, `pytest -n 6`, `node --test --test-concurrency=6`, `run-clang-tidy -j 6`. Never run heavy work without a `go`, on other threads than yours, or on more than you got.
+Give the tool a number as well. Where threads are locked, use the number you asked for, even when you got fewer: the lock holds it back, and it can use more threads when they come free. Without a lock, use the number you got. Such as `make -j6`, `ninja -j6`, `cargo build -j 6`, `ctest -j6`, `CMAKE_BUILD_PARALLEL_LEVEL=6`, `GOMAXPROCS=6`, `pytest -n 6`, `node --test --test-concurrency=6`, `run-clang-tidy -j 6`. Never run heavy work without a `go` or on other threads than yours. `gb` is for the number you asked for.
 
 ## While it runs
 
@@ -39,13 +39,14 @@ Longer work runs in the background, so you can answer while it goes on. Have the
 taskset -c 4-9 sh -c '(<the work>) > <log> 2>&1; echo $? > <log>.exit; room <name> done' > /dev/null 2>&1 & echo $!
 ```
 
-Keep the process id it prints: you need it to use fewer threads later.
+Keep the process id it prints: you need it to move the work onto fewer or more threads later.
 
 Then run `room <name> listen`, again and again until it says `ended`. It costs no tokens while it waits, and returns after 9 minutes at most, so give the shell call a 10 minute limit, or pass fewer minutes. Its first line is one of:
 
 - `news`: someone talks to you or wants to start. Answer as below, then listen again.
 - `ended`: your work is over. Read the exit code and the log.
 - `quiet`: nothing happened. Listen again.
+- `more 3`: you run on fewer threads than you asked for, and 3 came free. The lines after it show who waits. Unless one of them goes before you by the rules below, run `room <name> grow <process id>`: it moves your running work onto them at once. Then listen again.
 - `space 4`: only when you wait. There is room for 4 threads now, so run the same `start` again.
 
 If your runtime stops background work, run it as usual, and read the messages after it.
