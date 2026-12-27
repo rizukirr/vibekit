@@ -12,6 +12,7 @@ const FILES = [
   'bin/install.mjs',
   'bin/yolo.mjs',
   'bin/room.mjs',
+  'bin/clean.mjs',
   'commands/',
   'hooks/',
   'skills/',
