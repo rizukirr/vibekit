@@ -118,7 +118,7 @@ status: draft
 
 **Every line under `## Done when` carries a check.** "Make it work" is not a result. A result nobody can check goes back to the user as a question, because `verify` will refuse it later.
 
-**Never write a value you have not observed.** Every path, version and name was read, run, or chosen here. A check states what must be true, such as an exit status, a file that exists or an HTTP status. It never quotes output you expect to see.
+**Never write a value you have not observed.** Every path, version and name was read, run, or chosen here. A check states what must be true, such as an exit status, a file that exists or an HTTP status. It never quotes output you expect to see. It is the narrowest command that shows the result, such as one test file. The full build and test suite need no line, because `verify` always runs them.
 
 One page is the limit. A contract that does not fit covers more than one project, so go back to the scope check. Write `none` under a heading with nothing to say, never `TODO`.
 

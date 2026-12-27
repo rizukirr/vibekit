@@ -31,11 +31,13 @@ No fixes, no speculative edits, no "while I'm here". Record, verbatim:
 - Its output: the whole relevant span, not a summary.
 - What was running: branch, HEAD, and whether the tree was clean.
 
+When one run failed in several places, list every failure first and group those that could share a cause. Diagnose each group before any fix is routed, so the fixes go in together and the slow check runs once for all of them.
+
 Never paraphrase an error. The exact string is what matches a line of source. A summary of it matches nothing.
 
 ## 2. Reproduce
 
-Run it yourself and make it fail on demand. Say how many times you ran it.
+Run it yourself and make it fail on demand. Say how many times you ran it. Run the narrowest command that still fails, such as the one test, never the full suite when a part of it shows the failure.
 
 If you cannot make it fail, that is `unreproducible`, and it is a terminal outcome: name the conditions you tried and stop. Nothing routes. A fix aimed at a failure you cannot trigger cannot be shown to have worked, so shipping one trades a known problem for an unknown one.
 
