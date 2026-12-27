@@ -1,7 +1,7 @@
 // tests/skeleton.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 
 const config = JSON.parse(readFileSync('vibekit.config.json', 'utf8'))
 
@@ -25,4 +25,11 @@ test('mixed markdown files carry balanced marker regions', () => {
     assert.ok(text.includes(`<!-- vibekit:generated:${id} -->`), `${file} missing open marker`)
     assert.ok(text.includes('<!-- /vibekit:generated -->'), `${file} missing close marker`)
   }
+})
+
+// Claude Code replaces $0, $1 and $ARGUMENTS in a skill with words of the request.
+test('no skill or command holds text that a request would replace', () => {
+  const files = ['skills', 'commands'].flatMap(dir => readdirSync(dir, { recursive: true }).map(file => `${dir}/${file}`)).filter(file => file.endsWith('.md'))
+  assert.ok(files.length > 10)
+  assert.deepEqual(files.filter(file => /\$(\d|ARGUMENTS)/.test(readFileSync(file, 'utf8'))), [])
 })

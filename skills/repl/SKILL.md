@@ -26,7 +26,7 @@ If the request or the repo settles the question, follow it. Otherwise take the r
 
 `Asked: <question>. Picked: <answer>, because <reason>.`
 
-Then approve the contract yourself: set `status: approved` and write `Run limits: at most 3 verify rounds, at most $0 on paid runs` under its `## Limits`. Do not hand off to `exec` yet: sections 3 and 4 come first.
+Then approve the contract yourself: set `status: approved` and write `Run limits: at most 3 verify rounds, no money on paid runs` under its `## Limits`. Do not hand off to `exec` yet: sections 3 and 4 come first.
 
 A done line whose only check is a paid run, with no budget left for it, cannot be measured. The run pauses on it rather than spending.
 
