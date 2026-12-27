@@ -102,6 +102,8 @@ When the goal gave runs in more than one repository, chain them in one detached 
 
 ## What the go allows
 
+In both modes, the go also permits the loop to clean up the tasks file directory at the end, as Handoff says.
+
 In normal mode, the go permits exactly these, for this run: pushing branches yolo created, opening pull requests from them against the base branch, squash-merging them, and deleting their worktrees and their local and remote branches after the merge.
 
 In brave mode, the go permits exactly these, for this run: pushing finished tasks to the base branch as plain fast-forward pushes, and deleting the worktrees and local branches yolo created once their task has landed.
@@ -113,7 +115,7 @@ Never push to the base branch directly in normal mode. Never force-push the base
 The prompt names the task. Other sessions are building other tasks right now, so touch nothing outside this task's worktree and its own files beside it.
 
 1. Invoke `decide` and `hardware-care`, and read the tasks file. Never write it.
-2. Work in the task's worktree. If it already holds commits or a units file for this task, an earlier session died part-way: carry on from there. Install the project's dependencies there the way the base branch has them, such as `npm ci`.
+2. Work in the task's worktree. If it already holds commits or a units file for this task, an earlier session died part-way: carry on from there. Install the project's dependencies there the way the base branch has them, such as `npm ci`. Build output stays inside the worktree, so it goes when the worktree goes. A checkout of another repository the task needs is a `git worktree add --detach` directly in the tasks file directory.
 3. Invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the contract at `<tasks file directory>/task-<task>.contract.md`, the units file beside it as `task-<task>.units.md`, the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
 4. When `repl` ends `done` in normal mode, push the branch with `git push -u origin <branch>` and open a pull request against the base with `gh pr create`, its body written from the contract as `verify` says. In brave mode push nothing: step mode lands it.
 5. As the last thing you do, write the result file the prompt names, one field on each line, and exit:
@@ -171,4 +173,4 @@ A one-way door met inside a task's `repl` sets only that task aside, and the run
 
 ## Handoff
 
-None. When the loop stops, it prints the summary and the cleanup block, and start mode reports them.
+None. When the loop stops, it prints the summary and the cleanup block, and start mode reports them. A run that ends `done` with no task set aside also removes what its sessions left in the tasks file directory: worktrees with nothing unsaved or unpushed, and build output. It prints one line for each, with the reason for any it kept.

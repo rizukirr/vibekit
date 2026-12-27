@@ -15,6 +15,7 @@ import { availableParallelism, cpus, freemem, loadavg, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cleanRun, report } from './clean.mjs'
 import { diskToKeep, join as joinRoom, keep, leave as leaveRoom } from './room.mjs'
 
 // The prompt goes right after -p: Claude Code's --allowedTools reads every
@@ -328,6 +329,12 @@ export async function runLoop({ file, command, attend = () => ({ prompt: '', lea
         writeFileSync(file, text)
       }
       out(summary(parsed, reason, file))
+      // No session runs any more, so nothing here is in use.
+      try {
+        for (const line of report(cleanRun(dir))) out(line)
+      } catch (error) {
+        out(`cleanup failed: ${error.message}`)
+      }
       return parsed.header.status === 'done' || ended ? 0 : 1
     }
 

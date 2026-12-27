@@ -89,6 +89,8 @@ A question about the shape that a small throwaway run would settle gets the run,
 
 Write it to `.vibe-worktrees/<topic>.contract.md` in the main checkout, or to the path a calling skill names. First add `.vibe-worktrees/` to the file `git rev-parse --git-path info/exclude` prints, if it is not there. The contract is never committed, and `.gitignore` is never edited.
 
+Then run `npx @rizukirr/vibekit clean` in the main checkout, except in a yolo build. It removes worktrees of earlier runs whose work is merged, and keeps every branch. Tell the user in one line what it removed. If it fails, carry on.
+
 ```
 # <topic>
 

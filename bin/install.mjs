@@ -60,11 +60,13 @@ ${RUNTIMES.map(r => '  ' + r.id.padEnd(9) + r.name).join('\n')}
   -h, --help           show this help
   yolo                 run a yolo task list while you are away, see: npx @rizukirr/vibekit yolo --help
   room                 show which yolo sessions are running on this computer and what is free
+  clean                remove worktrees that finished runs left behind, add --dry-run to only look
 `
 
 async function main() {
   if (process.argv[2] === 'yolo') return (await import('./yolo.mjs')).main(process.argv.slice(3))
   if (process.argv[2] === 'room') return (await import('./room.mjs')).main(process.argv.slice(3))
+  if (process.argv[2] === 'clean') return (await import('./clean.mjs')).main(process.argv.slice(3))
   const { values } = parseArgs({
     options: {
       yes: { type: 'boolean', short: 'y' },
