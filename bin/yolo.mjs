@@ -11,10 +11,11 @@
 // copies that into tasks.md.
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statfsSync, writeFileSync } from 'node:fs'
-import { availableParallelism, freemem, loadavg, totalmem } from 'node:os'
+import { availableParallelism, cpus, freemem, loadavg, totalmem } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { diskToKeep, join as joinRoom, keep, leave as leaveRoom } from './room.mjs'
 
 // The prompt goes right after -p: Claude Code's --allowedTools reads every
 // argument after it as one more tool name. Codex needs its sandbox off because
@@ -133,7 +134,7 @@ const DEFAULT_SLOTS = 3
 export function measureMachine(dir) {
   const disk = statfsSync(dir)
   return {
-    cores: availableParallelism(),
+    cores: Math.min(availableParallelism(), cpus().length - keep(cpus().length).length),
     // Windows always reports a load of 0, which says nothing about how busy it is.
     load: process.platform === 'win32' ? null : loadavg()[0],
     // vibekit: macOS leaves reclaimable memory out of freemem, so it would always look full. Read vm_stat if the default of 3 is too few there.
@@ -152,7 +153,7 @@ export function measureMachine(dir) {
 export function slots(machine, running = 0, fresh = 0) {
   const { cores, load, freeMem, totalMem, freeDisk, totalDisk } = machine
   const each = GB_EACH * GB
-  const room = [(freeDisk - totalDisk / 10 - fresh * each) / each]
+  const room = [(freeDisk - diskToKeep(totalDisk / GB) * GB - fresh * each) / each]
   if (load !== null) room.push((cores - Math.max(load + fresh * CORES_EACH, running * CORES_EACH)) / CORES_EACH)
   if (freeMem !== null) room.push((Math.min(freeMem - fresh * each, totalMem - running * each) * 0.75) / each)
   if (load === null || freeMem === null) room.push(DEFAULT_SLOTS - running)
@@ -229,7 +230,29 @@ export function addWorktree(task, header, dir) {
   if (added.status !== 0 && git('worktree', 'add', path, branch).status !== 0) throw new Error(`git worktree add failed: ${added.stderr}`)
 }
 
-export async function runLoop({ file, command, prepare = () => {}, measure = measureMachine, now = () => new Date(), timeoutMs = 120 * 60_000, maxFailures = 3, out = console.log }) {
+const ROOM = fileURLToPath(new URL('./room.mjs', import.meta.url))
+
+// Puts a session in the room every yolo run on this computer shares. The loop
+// does it, so no session can forget to join or to leave. A room that cannot be
+// written never stops the run.
+export function attendRoom(runtime, topic) {
+  return label => {
+    const name = [runtime, basename(process.cwd()), topic, label].join('-').replace(/[^\w.-]+/g, '-')
+    try {
+      joinRoom(name, process.cwd())
+    } catch {
+      return { prompt: '', leave() {} }
+    }
+    return {
+      prompt: ` Invoke the vibekit hardware-care skill as well. Your name in the room is ${name}, and the room command is: node ${/\s/.test(ROOM) ? `'${ROOM}'` : ROOM}`,
+      leave() {
+        try { leaveRoom(name) } catch { /* it stops counting on its own */ }
+      },
+    }
+  }
+}
+
+export async function runLoop({ file, command, attend = () => ({ prompt: '', leave() {} }), prepare = () => {}, measure = measureMachine, now = () => new Date(), timeoutMs = 120 * 60_000, maxFailures = 3, out = console.log }) {
   const dir = dirname(file)
   const at = name => join(dir, name)
   const landPrompt = `Invoke the vibekit yolo skill in step mode. The tasks file is ${resolve(file)}. Do exactly one step, update the tasks file, and exit. Never wait for a person.`
@@ -250,7 +273,9 @@ export async function runLoop({ file, command, prepare = () => {}, measure = mea
   const build = task => {
     const result = at(`task-${task.n}.result.md`)
     rmSync(result, { force: true })
-    const session = runStep(command, buildPrompt(task.n), timeoutMs, at(`task-${task.n}.log`)).then(outcome => {
+    const seat = attend(task.n)
+    const session = runStep(command, buildPrompt(task.n) + seat.prompt, timeoutMs, at(`task-${task.n}.log`)).then(outcome => {
+      seat.leave()
       running.delete(task.n)
       finished.push({ n: task.n, outcome, result: existsSync(result) ? parseResult(readFileSync(result, 'utf8')) : null })
     })
@@ -332,7 +357,9 @@ export async function runLoop({ file, command, prepare = () => {}, measure = mea
 
     // vibekit: a landing session that waits for CI also holds back new builds until it exits. Give it its own result file if that leaves the machine idle for long.
     if (parsed.tasks.some(landable)) {
-      const outcome = await runStep(command, landPrompt, timeoutMs, at('steps.log'))
+      const seat = attend('land')
+      const outcome = await runStep(command, landPrompt + seat.prompt, timeoutMs, at('steps.log'))
+      seat.leave()
       const after = readFileSync(file, 'utf8')
       if (outcome.code === 0 && !outcome.timedOut && after !== text) failures = 0
       else writeFileSync(file, failed(after, whyFailed(outcome, 'the session left tasks.md unchanged'), at('steps.log')))
@@ -344,7 +371,7 @@ export async function runLoop({ file, command, prepare = () => {}, measure = mea
 
 const HELP = `Usage: npx @rizukirr/vibekit yolo --runtime <id> [--dir <path>] [--timeout-minutes <n>] [-- <runtime arguments>]
 
-Runs a yolo task list while you are away, until it is done or paused. Each task gets a fresh agent session, and independent tasks run at the same time, as many as the free processor, memory and disk allow.
+Runs a yolo task list while you are away, until it is done or paused. Each task gets a fresh agent session, and independent tasks run at the same time, as many as the free processor, memory and disk allow. Four processor threads stay free for you, or half on a small computer. Choose which with: npx @rizukirr/vibekit room keep 4,5,14,15
 
   -r, --runtime <id>         one of: ${Object.keys(COMMANDS).join(', ')}
   -d, --dir <path>           the run's directory, holding tasks.md. Defaults to the only one under .vibe-worktrees/yolo
@@ -387,7 +414,7 @@ export async function main(argv) {
       throw new Error('Antigravity turned down a shell command in headless mode, so yolo cannot run there: every step needs git and gh. Pick another runtime.')
     }
   }
-  return runLoop({ file, command, prepare: addWorktree, timeoutMs: minutes * 60_000 })
+  return runLoop({ file, command, attend: attendRoom(values.runtime, basename(resolve(dirname(file)))), prepare: addWorktree, timeoutMs: minutes * 60_000 })
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -153,7 +153,7 @@ test('refuses Antigravity when it turns down the shell check, before any step', 
   const { dir, file } = setup(tasksFile())
   const result = spawnSync(process.execPath, ['bin/yolo.mjs', '--runtime', 'agy', '--dir', dir], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: bin + delimiter + process.env.PATH },
+    env: { ...process.env, HOME: bin, PATH: bin + delimiter + process.env.PATH },
   })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Antigravity/)
@@ -171,6 +171,7 @@ test('the summary lists cleanup only for set-aside tasks', () => {
 
 test('package.json ships the loop', () => {
   assert.ok(JSON.parse(emit(MODEL)['package.json']).files.includes('bin/yolo.mjs'))
+  assert.ok(JSON.parse(emit(MODEL)['package.json']).files.includes('bin/room.mjs'))
 })
 
 test('passes extra arguments to every runtime, before --allowedTools for Claude Code', () => {
@@ -197,7 +198,7 @@ test('the loop hands arguments after -- to the runtime', { skip: process.platfor
   const result = spawnSync(process.execPath, [resolve('bin/yolo.mjs'), '--runtime', 'agy', '--dir', dir, '--timeout-minutes', '1', '--', '--model', 'cheap'], {
     cwd: repo,
     encoding: 'utf8',
-    env: { ...process.env, PATH: bin + delimiter + process.env.PATH },
+    env: { ...process.env, HOME: bin, PATH: bin + delimiter + process.env.PATH },
   })
   assert.doesNotMatch(result.stderr, /Antigravity/)
   assert.equal(parseTasks(readFileSync(file, 'utf8')).header.status, 'paused')
@@ -318,7 +319,7 @@ test('the room follows the machine, with no fixed maximum and 3 when it cannot b
   assert.equal(slots({ ...idle, cores: 64, freeMem: 200 * GB, totalMem: 256 * GB }), 32)
   assert.equal(slots({ ...idle, load: 11 }), 2)
   assert.equal(slots({ ...idle, freeMem: 6 * GB }), 2)
-  assert.equal(slots({ ...idle, freeDisk: 105 * GB }), 2)
+  assert.equal(slots({ ...idle, freeDisk: 25 * GB }), 2)
   assert.equal(slots({ ...idle, load: null }), 3)
   assert.equal(slots({ ...idle, load: null }, 2), 1)
   assert.equal(slots({ ...idle, load: 16 }), 1, 'a busy machine still makes progress')
@@ -359,17 +360,25 @@ case "$*" in
   *"build mode for task"*)
     n=$(echo "$*" | sed 's/.*build mode for task \\([0-9]*\\).*/\\1/')
     git -C '${dir}'/task-$n rev-parse --abbrev-ref HEAD > '${dir}'/branch-$n
+    echo "$*" > '${root}'/prompt-$n
+    cp '${root}/.vibekit/yolo.room' '${root}'/room-$n
     echo 'state: built' > '${dir}'/task-$n.result.md ;;
-  *) sed 's/state: built/state: merged abc1234/' '${file}' > '${file}.new' && mv '${file}.new' '${file}' ;;
+  *) cp '${root}/.vibekit/yolo.room' '${root}/room-land'
+    sed 's/state: built/state: merged abc1234/' '${file}' > '${file}.new' && mv '${file}.new' '${file}' ;;
 esac
 `)
   chmodSync(join(root, 'agy'), 0o755)
   const result = spawnSync(process.execPath, [resolve('bin/yolo.mjs'), '--runtime', 'agy', '--dir', dir, '--timeout-minutes', '1'], {
-    cwd: repo, encoding: 'utf8', env: { ...process.env, PATH: root + delimiter + process.env.PATH },
+    cwd: repo, encoding: 'utf8', env: { ...process.env, HOME: root, PATH: root + delimiter + process.env.PATH },
   })
   assert.equal(result.status, 0, result.stdout + result.stderr + readFileSync(file, 'utf8'))
   assert.deepEqual(statesOf(file), ['merged abc1234', 'merged abc1234'])
   const topic = dir.split('/').pop()
+  for (const label of ['1', '2', 'land']) {
+    assert.ok(readFileSync(join(root, `room-${label}`), 'utf8').includes(` agy-repo-${topic}-${label} @ `), `${label} joined the room`)
+  }
+  assert.ok(!existsSync(join(root, '.vibekit', 'yolo.room')), 'the run leaves no room behind')
+  assert.match(readFileSync(join(root, 'prompt-1'), 'utf8'), /hardware-care skill.* name in the room is agy-repo-.*-1, and the room command is: node .*room\.mjs/)
   for (const n of [1, 2]) assert.equal(readFileSync(join(dir, `branch-${n}`), 'utf8').trim(), `yolo/${topic}-task-${n}`)
 })
 
