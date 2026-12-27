@@ -16,7 +16,7 @@ yolo runs in three modes, and the prompt says which:
 - **Build mode** builds one task. The loop starts one fresh session for each task, and independent tasks run at the same time.
 - **Step mode** lands finished tasks, one step in a fresh session. The loop never runs two of these at once.
 
-The loop decides what runs. It starts every task whose `after` tasks have landed, as many as the free CPU, memory and disk allow, with no fixed maximum, and 3 when it cannot measure them. It keeps the deadline and max tasks, retries a session that died, and skips what waits on a task that was set aside.
+The loop decides what runs. It starts every task whose `after` tasks have landed, as many as the free CPU, memory and disk allow, with no fixed maximum, and 3 when it cannot measure them. Four processor threads stay free for the user, or half on a small computer. Every session it starts joins one room shared by all yolo runs on this computer, and `hardware-care` says how they share it. `npx @rizukirr/vibekit room` shows who is in it. It keeps the deadline and max tasks, retries a session that died, and skips what waits on a task that was set aside.
 
 ## The tasks file
 
@@ -112,7 +112,7 @@ Never push to the base branch directly in normal mode. Never force-push the base
 
 The prompt names the task. Other sessions are building other tasks right now, so touch nothing outside this task's worktree and its own files beside it.
 
-1. Invoke `decide`, and read the tasks file. Never write it.
+1. Invoke `decide` and `hardware-care`, and read the tasks file. Never write it.
 2. Work in the task's worktree. If it already holds commits or a units file for this task, an earlier session died part-way: carry on from there. Install the project's dependencies there the way the base branch has them, such as `npm ci`.
 3. Invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the contract at `<tasks file directory>/task-<task>.contract.md`, the units file beside it as `task-<task>.units.md`, the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
 4. When `repl` ends `done` in normal mode, push the branch with `git push -u origin <branch>` and open a pull request against the base with `gh pr create`, its body written from the contract as `verify` says. In brave mode push nothing: step mode lands it.
@@ -131,7 +131,7 @@ A session that ends without this file counts as failed, and the loop starts the 
 
 ## Step mode
 
-Invoke `decide`. Read the tasks file, run `git fetch`, and refresh every `pr open` task with `gh pr view`. A pull request someone merged by hand becomes `merged #<PR>`. A closed one becomes `set aside` with that as its note.
+Invoke `decide` and `hardware-care`. Read the tasks file, run `git fetch`, and refresh every `pr open` task with `gh pr view`. A pull request someone merged by hand becomes `merged #<PR>`. A closed one becomes `set aside` with that as its note.
 
 Then take the first of the actions below that applies, write `last step` and every changed state into the tasks file, append one line to `progress.md` beside it, and exit. One step, one action. Leave every task that is `todo` or `building` as it is: other sessions are building those. The line is the time, the action, the task number, and one or two sentences of what happened and what comes next, such as `2026-12-05 14:58 land 2: PR #14 merged, task 3 can start`. It is the only thing the lead reads about this step.
 

@@ -11,6 +11,7 @@ const FILES = [
   '.codex-plugin/',
   'bin/install.mjs',
   'bin/yolo.mjs',
+  'bin/room.mjs',
   'commands/',
   'hooks/',
   'skills/',

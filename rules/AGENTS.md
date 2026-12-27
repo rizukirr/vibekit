@@ -11,6 +11,7 @@ Guardrailed vibe-coding pipeline. Skills auto-trigger at their trigger points. I
 | A check failed: verify returned not ready on a failed check, a unit check failed in exec, or a failure was reported | `debug` | hard |
 | Loaded by repl, quick or yolo at the start of its run, never fires on its own | `decide` | none |
 | Contract approved, implementation not yet started | `exec` | hard |
+| Loaded by yolo in build and step mode, never fires on its own | `hardware-care` | none |
 | First moment of any coding work, invoke once, then it stays on | `lazy` | none |
 | Before the first text of the session is written, whether prose or a file, invoke once, then it stays on | `plain` | none |
 | About to start creative or implementation work, before code is written | `quick` | hard |
