@@ -22,6 +22,12 @@ Before dispatching anything, refuse unless all of these hold:
 - The working tree is clean.
 - The run is on a dedicated branch or worktree, never the base branch. `exec` does not create it. If there is none, stop and say so.
 
+## Fast and slow checks
+
+A **fast check** ends in seconds: a type check, or the one test file for the code in hand. A **slow check** is everything else: a build, a full test suite, browser tests. When you do not know, it is slow.
+
+Slow checks come at the end of a unit, never in the middle of it. Run every check that decides something through `npx @rizukirr/vibekit check '<command>'`, after committing. It records the exit status with the exact code it ran on, and when the same check already passed on the same code it says so instead of running again. That answer counts as a pass, because the command saw it and not an agent. Use `check --fresh` for a check that depends on something outside git, such as a server or the date. Where the command is missing, run the check plainly.
+
 ## 1. Cut the units
 
 Read the contract, then the code it touches, before cutting anything.
@@ -59,7 +65,7 @@ smallest split: 2 after the guard rule, one for each runtime
 - `owns` is every file the unit may create or change, as paths or a folder. Generated files count. Two units that own the same file need a `needs` path between them, but first ask whether each could own its own file instead.
 - `needs` is `none` or lower unit numbers. Write `none` only when nothing an earlier unit produces is needed.
 - `state` is `todo`, `building` or `done <commit>`.
-- `check` comes last and states what must be true, such as an exit status, a file that exists or an HTTP status. Never a quoted message or a count you predict. Each unit's check must be able to pass with only its `needs` done.
+- `check` comes last and states what must be true, such as an exit status, a file that exists or an HTTP status. Never a quoted message or a count you predict. Each unit's check must be able to pass with only its `needs` done. Make it the narrowest command that proves this unit, such as its own test files. The full build and the full test suite are `verify`'s, which runs them once for the whole change.
 
 Every done check in the contract is covered by at least one unit. Print the list with one line before it, then carry on without waiting:
 
@@ -75,7 +81,7 @@ If the units file already exists, this is a resumed run. Keep every `done` unit,
 
 With more than one unit, unit 0 lands alone before any other starts. It holds what the `first` line names: code the others call, the types and signatures from the contract's `## Shape` with bodies that throw where a later unit fills them in, and the tests for the later units' done checks.
 
-The tests for later units must run and fail because the behaviour is missing, not because an import or a name is wrong. Run them yourself and read the failure.
+The tests for later units must run and fail because the behaviour is missing, not because an import or a name is wrong. Run them yourself and read the failure. This is the one place a slow check comes early: build the shared part and run its tests in full before anything else starts, because a mistake here breaks every unit after it.
 
 The agents that write the behaviour do not own these tests, so none of them can bend a test to fit its code. With a single unit, or units that share nothing, skip unit 0. Each unit then writes its own tests, and `verify` reads them for honesty.
 
@@ -118,7 +124,9 @@ Each prompt stands alone and carries:
 - Read the code around the unit and follow its patterns. The inside of the unit is the agent's to design. The interfaces in `## Shape` are not.
 - For a unit large enough to have independent parts of its own: how many agents it may start itself, which is the room the wave left over. It commits what those parts share first, gives each its own files, and answers for all of it. Leave this line out when there is no room or the runtime does not let a subagent start others.
 - Change only files in `owns`. When another file has to change, stop and return `blocked` naming it.
-- Run the check, commit, and return in the shape below.
+- Write the whole unit before any slow check. While writing, run only fast checks, and only when their answer changes what you write next.
+- Then commit, and run the unit's check with `npx @rizukirr/vibekit check '<command>'`. When it fails, let it finish and list every failure. Fix them all together, rerun only what failed, commit, and run the check once more. Never rerun a slow check after each single fix.
+- Return in the shape below.
 
 Give it the tools the unit needs, plus whatever loads a skill.
 
@@ -134,7 +142,7 @@ The agent returns one of three:
 
 The agent's word is not evidence. For each `done`:
 
-1. Run the unit's check. Its exit status decides.
+1. Run the unit's check, with the same `check` command and the same text the units file has. Its exit status decides.
 2. `git diff --name-only BASE..<its head>` must stay inside `owns`. Never measure against `HEAD~1`: a unit making three commits would have two escape.
 
 After each wave lands, before the next one:
@@ -153,7 +161,7 @@ On anything that fails, land the units of the wave that passed, leave a failed u
 - **A check fails**, in the worktree or after landing: `debug`. A failed check has no diagnosis yet.
 - **A change outside `owns`**: halt and name the paths.
 
-A fix that `debug` or `verify` routes here becomes a new unit at the end of the list, with its guard test in `owns` and in `check`.
+Fixes that `debug` or `verify` route here become new units at the end of the list, with their guard tests in `owns` and in `check`. Fixes known at the same time go in together, as one unit when they touch the same files and as one wave when they do not.
 
 ## Never
 

@@ -43,6 +43,7 @@
     "CLAUDE.md",
     "LICENSE",
     "README.md",
+    "bin/check.mjs",
     "bin/clean.mjs",
     "bin/install.mjs",
     "bin/room.mjs",

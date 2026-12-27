@@ -47,6 +47,8 @@ Record `git rev-parse HEAD` first and report it. Everything below measures that 
 
 The checks no single unit could make:
 
+Run each one through `npx @rizukirr/vibekit check '<command>'`, which does not repeat a check that already passed on this same code. Independent ones run side by side when the machine has room. Never stop at the first failure: finish the sweep, the walk and the hunt, and report everything they found, so it is all fixed in one go.
+
 - The full test suite.
 - The project's build or check command, if it has one.
 - `git status --porcelain` is empty.
@@ -58,7 +60,7 @@ A command that errors rather than fails, a missing script, a binary that is not 
 
 ## 3. The done walk
 
-Every line under `## Done when`, one at a time, by running its check on the swept commit. A unit's earlier result does not count: it ran before the rest landed.
+Every line under `## Done when`, one at a time, by running its check on the swept commit. An agent's report never counts, and neither does a result from before the rest landed. A pass the `check` command recorded on this same code does. So does the sweep's full test run, for a line whose check only runs tests that were in it: name the test and what the output said.
 
 - **`satisfied`**: you observed the check hold.
 - **`not satisfied`**: you observed it fail, or it never ran.
@@ -124,7 +126,7 @@ For a bug, the brief carries the reproduction command, its output verbatim, the 
 
 Confine the fix agent to files already in the diff. A fix reaching outside it is a `blocker`, not a fix: the fix belongs to no unit's `owns`, so without the confinement it trips the sweep's scope check on the next round. A bug whose fix needs a file outside the diff is not dispatched at all: it stays a `blocker` and reaches the user.
 
-Then run the sweep and the ladder again from the top, with every reproduction command added to the sweep. **The re-run is the gate on the fix.** A fix that breaks a test comes back as a failed check, and a reproduction still showing the wrong behaviour comes back as a demonstrated bug. Both are `blocker`s: no special handling, and no way for a repair to slip past unchecked.
+Then rerun only what failed, and every reproduction command. Once those pass, run the whole sweep once, and the ladder over the fix, with the reproduction commands added to the sweep. If one still fails, skip the whole sweep: the verdict is already `not ready`. **The re-run is the gate on the fix.** A fix that breaks a test comes back as a failed check, and a reproduction still showing the wrong behaviour comes back as a demonstrated bug. Both are `blocker`s: no special handling, and no way for a repair to slip past unchecked.
 
 Stop at the first of these: a round produced no new findings, or one round completed. Anything still open is carried to the ending as information, never retried. A ladder finding has no exit status to converge on, so the bound is what makes stopping a property rather than a hope.
 
