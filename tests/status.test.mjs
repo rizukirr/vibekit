@@ -53,6 +53,11 @@ test('a paused run says why', () => {
   assert.match(render(parseTasks(file('paused')), { topic: 'demo' }), /^paused: gh is not logged in$/m)
 })
 
+test('it says how the full tests at the end went', () => {
+  const text = render(parseTasks(file().replace('note:', 'full check: running\nnote:')), { topic: 'demo' })
+  assert.match(text, /^full tests: running$/m)
+})
+
 test('a small window never wraps or scrolls, and text cannot send terminal codes', () => {
   const long = file().replace('third', `\x1b[2J${'long '.repeat(80)}`)
   const lines = render(parseTasks(long), { topic: 'demo', columns: 40, rows: 8 }).split('\n')

@@ -125,7 +125,6 @@ status: approved
 ## Done when
 1. The guard test fails without the fix and passes with it | check: <the report's Guard line, run at BASE and at HEAD>
 2. The failing command passes | check: `<the command from Failure>` exits 0
-3. Nothing else broke | check: `<the full test command>` exits 0
 
 ## Not doing
 - Any behaviour change other than the one the cause names.
@@ -139,6 +138,8 @@ status: approved
 ## Why
 <the report's Cause and Refuted lines>
 ```
+
+The full tests need no line, because `verify` runs them once at the end.
 
 If writing it shows the limit cannot hold, the route was wrong: it is structural, and goes to `brainstorm` instead.
 

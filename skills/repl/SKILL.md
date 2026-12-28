@@ -66,7 +66,7 @@ Run `exec`, `verify` and `debug` exactly as written, every one of them, however 
 | `exec`: `needs-input` | `decide` picks an option, section 7 amends the contract, and the unit is dispatched fresh |
 | `exec`: `blocked` for a reason a recut does not solve, or a change outside `owns` | `debug`, with the report as the failure |
 | `verify`: not ready | the route `verify` names: a failing test or build to `debug`, a done line no unit covers or a ladder violation to `exec` as a new unit, a line the contract cannot satisfy as written to section 7 |
-| `verify`: ready with warns or nits open | another round, fixing them like blockers |
+| `verify`: no blocker, but warns or nits open | another round, fixing them like blockers, before the full tests run |
 | `debug`: approve the report | approve once its refuter has run and its guard test is named |
 | a one-way door, `unreproducible`, or refuted twice | pause |
 
