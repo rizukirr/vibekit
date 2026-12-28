@@ -47,6 +47,7 @@
     "bin/clean.mjs",
     "bin/install.mjs",
     "bin/room.mjs",
+    "bin/status.mjs",
     "bin/yolo.mjs",
     "commands/",
     "hooks.json",

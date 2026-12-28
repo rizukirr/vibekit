@@ -43,6 +43,14 @@ The full pipeline starts with `/vibekit:vibe`:
 
 You approve one thing, the contract: a page that says what you will get, how to check it, what is left out, and how the parts connect. It stays on your machine and out of git. `exec` then gives one feature to one fresh agent. When the contract holds parts that do not depend on each other, it builds what they share first and runs the rest at the same time, as many agents as your machine has room for. `verify` checks the whole change against the contract and answers `ready` or `not ready`, and any failed check goes to `debug`, which finds the cause before anything is fixed.
 
+To build a whole goal while you are away, use `/vibekit:yolo`. To see how far it is, open a terminal in the same repository:
+
+```
+npx @rizukirr/vibekit status
+```
+
+It lists what is being worked on, what is still to do and what is done, and updates by itself until the run ends. Ctrl+C closes it and the run goes on.
+
 Two rules hold everywhere. A check with no output to show did not happen. A value nobody has observed may not be written down.
 
 ## Skills
