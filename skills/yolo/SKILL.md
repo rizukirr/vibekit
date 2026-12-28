@@ -32,6 +32,7 @@ deadline: none
 max tasks: none
 status: review
 last step: none
+full check: none
 note: none
 
 ## Tasks
@@ -40,13 +41,13 @@ note: none
 - [2] <a task> | after: 1 | state: pr open #12 | pr: <the pull request link> | rounds: 1
 ```
 
-`mode` is `normal` or `brave`, and a file without it is `normal`. In normal mode each task goes through a pull request. In brave mode it goes straight onto the base branch. `deadline` is `none` or a local time written `YYYY-MM-DD HH:MM`. `max tasks` is `none` or a number. `status` is `review`, `ready`, `done` or `paused`. `last step` is the time, the action and the task number of the last step. `note` says why the run paused and the first action on resume, or `none`.
+`mode` is `normal` or `brave`, and a file without it is `normal`. In normal mode each task goes through a pull request. In brave mode it goes straight onto the base branch. `deadline` is `none` or a local time written `YYYY-MM-DD HH:MM`. `max tasks` is `none` or a number. `status` is `review`, `ready`, `done` or `paused`. `last step` is the time, the action and the task number of the last step. `full check` is about the full tests, which the session that started the run does once after the last task: `none`, `running`, `passed <short commit>`, `failed <short commit>`, or `skipped, <why>` when the project has no tests. A file without this line comes from an older version, which has no such step, so there `verify` runs the full tests for each task. `note` says why the run paused and the first action on resume, or `none`.
 
 A task sentence never contains ` | `. The fields after it are `name: value`, separated by ` | `. `after` is `none` or earlier task numbers separated by commas. `state` is one of `todo`, `building`, `built`, `pr open #<PR>`, `merged #<PR>`, `set aside` or `skipped`. In brave mode there is no pull request, so a finished task is `built` instead of `pr open`, and a landed one is `merged <short commit>`. A set-aside or skipped task carries a `note` field saying why. `rounds` counts fix rounds on a task whose checks failed while landing.
 
 The task worktree is `<tasks file directory>/task-<task>`, on branch `yolo/<topic>-task-<task>`. The loop creates both.
 
-The tasks file has one writer at a time: a step mode session while it runs, and the loop otherwise. A build mode session reads it and never writes it.
+The tasks file has one writer at a time: a step mode session while it runs, and the loop otherwise. Once the loop has exited, it is the session that started the run. A build mode session reads it and never writes it.
 
 ## Start mode
 
@@ -60,7 +61,7 @@ The tasks file has one writer at a time: a step mode session while it runs, and 
 How should finished tasks reach your base branch?
 
 1. Normal (default): each task gets its own pull request, and I merge it once its checks pass.
-2. Brave: no pull requests. I pull the latest base branch, fix any conflict on this machine, run the checks here, and push straight to the base branch. Nobody reviews the code first, and your CI only runs after it is already in.
+2. Brave: no pull requests. I pull the latest base branch, fix any conflict on this machine, run the tests that cover the change here, and push straight to the base branch. Nobody reviews the code first, and your CI only runs after it is already in. The full tests run once, after the last task, so a break in some other part can sit in your base branch until then.
 
 Two limits for this run. Both are optional: leave one out and the run keeps going until every task is done.
 
@@ -94,7 +95,7 @@ When the goal gave runs in more than one repository, chain them in one detached 
 [-] 5 <task>: set aside, <its note>
 ```
 
-`merged` is `[x]`, `pr open`, `built` and `building` are `[~]`, `todo` is `[ ]`, and `set aside` and `skipped` are `[-]` with their note. If your runtime has a todo-list tool, keep it in step with the same states as well: `merged` done, `pr open`, `built` and `building` in progress, the rest pending. Read nothing else. When the loop process exits, report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later.
+`merged` is `[x]`, `pr open`, `built` and `building` are `[~]`, `todo` is `[ ]`, and `set aside` and `skipped` are `[-]` with their note. If your runtime has a todo-list tool, keep it in step with the same states as well: `merged` done, `pr open`, `built` and `building` in progress, the rest pending. Read nothing else. When the loop process exits with `status: done`, do step 10 and then report the summary from the end of `loop.out`. If this session cannot wait, say that the loop runs on without it, and give the user the path of `loop.out` and the tasks file to read later. Say too that the full tests still have to run at the end, and that asking this session, or a new one, to do step 10 of yolo for that tasks file runs them.
 
 9. Recover instead of stopping. When the run pauses, the loop exits without `status: done`, or a task is set aside, read `note`, the end of `loop.out`, and the log that `note` names once (`task-<task>.log` for a build, `steps.log` for landing), then:
 
@@ -102,13 +103,21 @@ When the goal gave runs in more than one repository, chain them in one detached 
 - Anything else, such as a failed check, a crashed or hung session, a session that left no result, or a task `repl` capped: invoke `debug` on it, fix through `exec` in the task's worktree, set the task back to the state it was in before it failed, which is `building` for one that died while building, and `status: ready`, write the cause and the fix into `note`, and start the loop again the same way as step 7. Chained runs that did not start yet start after it.
 - At most 2 recoveries per run. A third failure is a dead end: stop and tell the user what failed each time.
 
+10. Run the full tests yourself, once, when every task is done: the loop ended with `status: done`, the recoveries of step 9 are over, and at least one task is merged. With chained runs, wait for the last one and do this for each repository. Skip it when `full check` already says `passed` or `skipped`, or the line is not there.
+
+   1. Set `full check: running`. Run `git fetch origin` and `git worktree add -b yolo/<topic>-full-check <tasks file directory>/full-check origin/<base>`, and install the dependencies there. When an earlier session left that worktree, carry on in it.
+   2. Run the project's full test suite in it, in the background, through `npx @rizukirr/vibekit check '<command>'`. Let it finish.
+   3. On failures, list them all and invoke `quick` in that worktree to fix them together. The go is already given: where `quick` would ask about the size, the answer is "quick anyway". It runs the covering tests while it works and the full tests once at the end. A one-way door in `decide`, or a point where `quick` stops, ends this step: set `full check: failed <short commit>`, keep the worktree, and tell the user what still fails and the first thing to do.
+   4. Land the fix, if there is one, the way the mode lands a task. In normal mode, push the branch, open a pull request and squash-merge it once its checks pass. In brave mode, commit, run `git fetch origin` and `git rebase origin/<base>`, run the covering tests again if the base branch moved, and run `git push origin HEAD:<base>`, never with a force flag.
+   5. Set `full check: passed <short commit>`, or `skipped, <why>` when the project has no tests. Remove the worktree and its branch, and put the result in the report.
+
 ## What the go allows
 
 In both modes, the go also permits the loop to clean up the tasks file directory at the end, as Handoff says.
 
 In normal mode, the go permits exactly these, for this run: pushing branches yolo created, opening pull requests from them against the base branch, squash-merging them, and deleting their worktrees and their local and remote branches after the merge.
 
-In brave mode, the go permits exactly these, for this run: pushing finished tasks to the base branch as plain fast-forward pushes, and deleting the worktrees and local branches yolo created once their task has landed.
+In brave mode, the go permits exactly these, for this run: pushing finished tasks, and the fix for the full tests at the end, to the base branch as plain fast-forward pushes, and deleting the worktrees and local branches yolo created once their task has landed.
 
 Never push to the base branch directly in normal mode. Never force-push the base branch in any mode. Never merge with `--admin`, and never go past branch protection. Never force-push a branch yolo did not create. Every other one-way door in `decide` still pauses.
 
@@ -118,7 +127,7 @@ The prompt names the task. Other sessions are building other tasks right now, so
 
 1. Invoke `decide` and `hardware-care`, and read the tasks file. Never write it.
 2. Work in the task's worktree. If it already holds commits or a units file for this task, an earlier session died part-way: carry on from there. Install the project's dependencies there the way the base branch has them, such as `npm ci`. Build output stays inside the worktree, so it goes when the worktree goes. A checkout of another repository the task needs is a `git worktree add --detach` directly in the tasks file directory.
-3. Invoke `repl` with the task sentence. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the contract at `<tasks file directory>/task-<task>.contract.md`, the units file beside it as `task-<task>.units.md`, the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
+3. Invoke `repl` with the task sentence. This is a yolo build, so `verify` runs the tests that cover the change and leaves the full tests to the session that started the run. Skip its set up step: the worktree is its run branch. The go is already given, so print the summary and continue without waiting. If `retro` fires, take its recommended suggestion as the user's pick. Keep the contract at `<tasks file directory>/task-<task>.contract.md`, the units file beside it as `task-<task>.units.md`, the decision log at `<tasks file directory>/task-<task>.decisions.tsv` and any resume note at `<tasks file directory>/task-<task>.resume.md`.
 4. When `repl` ends `done` in normal mode, push the branch with `git push -u origin <branch>` and open a pull request against the base with `gh pr create`, its body written from the contract as `verify` says. In brave mode push nothing: step mode lands it.
 5. As the last thing you do, write the result file the prompt names, one field on each line, and exit:
 
@@ -154,7 +163,7 @@ The queue is every task in `pr open` or `built`. Its front is the lowest-numbere
 Work in the task's worktree.
 
 1. Pull: run `git fetch origin`, put the task into one commit with `git reset --soft $(git merge-base HEAD origin/<base>)` and `git commit`, its message saying what the task does, then `git rebase origin/<base>`. One commit per task keeps the base branch's history readable. On a conflict, resolve it keeping the intent of both sides and run `git rebase --continue`.
-2. Check: run the project's full test and check commands, every unit check in the task's units file, and every done check in its contract, each through `npx @rizukirr/vibekit check '<command>'`. When the base branch did not move, this is the code `verify` saw, and those that passed there are not run again. When it moved, they all run, because nothing else checks this code before it is in. Let every one finish. On failures, list them all, then invoke `debug` on them, fix them together through `exec` as `repl` does, add one to `rounds`, and start again from 1. When `rounds` reaches 3, set the task `set aside` with a note.
+2. Check: run the project's build or check command, the tests that cover the task's diff as `verify` picks them, every unit check in the task's units file, and every done check in its contract, each through `npx @rizukirr/vibekit check '<command>'`. When the base branch did not move, this is the code `verify` saw, and those that passed there are not run again. When it moved, they all run, with the tests that cover the files both sides changed. Never run the full tests here: the session that started the run does that once, at the end. Let every one finish. On failures, list them all, then invoke `debug` on them, fix them together through `exec` as `repl` does, add one to `rounds`, and start again from 1. When `rounds` reaches 3, set the task `set aside` with a note.
 3. Push: run `git push origin HEAD:<base>`, never with a force flag. `[rejected]` means someone pushed in between, so start again from 1. After 3 of those in a row, pause the run. `[remote rejected]`, or a login failure, is a door: pause the run.
 4. Run `git worktree remove` on the worktree from the repository root and `git branch -D yolo/<topic>-task-<task>`, and set `merged <short commit>`. `-D` is safe here because the commit is on the base branch.
 
@@ -175,4 +184,4 @@ A one-way door met inside a task's `repl` sets only that task aside, and the run
 
 ## Handoff
 
-None. When the loop stops, it prints the summary and the cleanup block, and start mode reports them. A run that ends `done` with no task set aside also removes what its sessions left in the tasks file directory: worktrees with nothing unsaved or unpushed, and build output. It prints one line for each, with the reason for any it kept.
+None. When the loop stops, it prints the summary and the cleanup block, and start mode reports them after the full tests. A run that ends `done` with no task set aside also removes what its sessions left in the tasks file directory: worktrees with nothing unsaved or unpushed, and build output. It prints one line for each, with the reason for any it kept.

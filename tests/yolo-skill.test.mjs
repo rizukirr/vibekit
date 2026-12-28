@@ -11,7 +11,7 @@ const skill = readFileSync('skills/yolo/SKILL.md', 'utf8')
 test('the tasks file example parses with every field the loop reads', () => {
   const example = skill.split('## The tasks file')[1].match(/```\n([\s\S]*?)```/)[1]
   const { header, tasks } = parseTasks(example)
-  for (const key of ['goal', 'base', 'mode', 'deadline', 'max tasks', 'status', 'last step', 'note']) assert.ok(key in header, `${key} missing`)
+  for (const key of ['goal', 'base', 'mode', 'deadline', 'max tasks', 'status', 'last step', 'full check', 'note']) assert.ok(key in header, `${key} missing`)
   assert.ok(tasks.length >= 1)
   for (const task of tasks) {
     assert.ok('after' in task)

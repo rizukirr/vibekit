@@ -49,18 +49,24 @@ The checks no single unit could make:
 
 Run each one through `npx @rizukirr/vibekit check '<command>'`, which does not repeat a check that already passed on this same code. Independent ones run side by side when the machine has room. Never stop at the first failure: finish the sweep, the walk and the hunt, and report everything they found, so it is all fixed in one go.
 
-- The full test suite.
+- The covering tests: the test files for the code in the diff and for whatever calls it. Use the test tool's own way to pick them where it has one, such as `vitest related` or one `cargo test --test` per file. When you cannot tell which tests cover a change, take those of its whole package or folder. Name what you ran.
 - The project's build or check command, if it has one.
 - `git status --porcelain` is empty.
 - Every file in the diff is inside some unit's `owns`.
 
-The last one is the cross-unit check with no other home. A changed file that no unit owns is either scope creep or one unit quietly editing another's work.
+The full test suite is not in this list. It runs once, as the very last check:
+
+- Run it only when everything else, the fix loop included, left no blocker and nothing more will change. When the caller also fixes warns and nits, as `repl` does, those come first. With a blocker open the verdict is `not ready` already, so leave the suite and write `full tests: waiting for the blockers` in the verdict.
+- `ready` needs it to pass. A failure there is a `blocker`. After its fix, run the covering tests and the tests that failed, then the full suite once more.
+- In a yolo build whose tasks file has a `full check` line it does not run at all, because the session that started the run does it once after the last task lands. Write `full tests: left to the end of the yolo run` under `Unseen`. That gap alone never gates.
+
+The check on `owns` is the cross-unit check with no other home. A changed file that no unit owns is either scope creep or one unit quietly editing another's work.
 
 A command that errors rather than fails, a missing script, a binary that is not installed, is unobserved, not passed. Say so.
 
 ## 3. The done walk
 
-Every line under `## Done when`, one at a time, by running its check on the swept commit. An agent's report never counts, and neither does a result from before the rest landed. A pass the `check` command recorded on this same code does. So does the sweep's full test run, for a line whose check only runs tests that were in it: name the test and what the output said.
+Every line under `## Done when`, one at a time, by running its check on the swept commit. An agent's report never counts, and neither does a result from before the rest landed. A pass the `check` command recorded on this same code does. So does the sweep's covering test run, for a line whose check only runs tests that were in it: name the test and what the output said.
 
 - **`satisfied`**: you observed the check hold.
 - **`not satisfied`**: you observed it fail, or it never ran.
@@ -126,7 +132,7 @@ For a bug, the brief carries the reproduction command, its output verbatim, the 
 
 Confine the fix agent to files already in the diff. A fix reaching outside it is a `blocker`, not a fix: the fix belongs to no unit's `owns`, so without the confinement it trips the sweep's scope check on the next round. A bug whose fix needs a file outside the diff is not dispatched at all: it stays a `blocker` and reaches the user.
 
-Then rerun only what failed, and every reproduction command. Once those pass, run the whole sweep once, and the ladder over the fix, with the reproduction commands added to the sweep. If one still fails, skip the whole sweep: the verdict is already `not ready`. **The re-run is the gate on the fix.** A fix that breaks a test comes back as a failed check, and a reproduction still showing the wrong behaviour comes back as a demonstrated bug. Both are `blocker`s: no special handling, and no way for a repair to slip past unchecked.
+Then rerun only what failed, and every reproduction command. Once those pass, run the whole sweep once, still without the full suite, and the ladder over the fix, with the reproduction commands added to the sweep. If one still fails, skip the whole sweep: the verdict is already `not ready`. **The re-run is the gate on the fix.** A fix that breaks a test comes back as a failed check, and a reproduction still showing the wrong behaviour comes back as a demonstrated bug. Both are `blocker`s: no special handling, and no way for a repair to slip past unchecked.
 
 Stop at the first of these: a round produced no new findings, or one round completed. Anything still open is carried to the ending as information, never retried. A ladder finding has no exit status to converge on, so the bound is what makes stopping a property rather than a hope.
 

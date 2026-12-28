@@ -52,7 +52,7 @@ Print two lines and keep going without waiting:
 
 ## 3. Build in units
 
-Build one thing a user could see or use at a time, at most 3. After each one, run a check that ends in seconds, such as a type check or its one test file, before starting the next. A failed one stops the build at that unit. A check that takes longer, such as a build or the full tests, waits for step 4 and runs once there.
+Build one thing a user could see or use at a time, at most 3. After each one, run a check that ends in seconds, such as a type check or its one test file, before starting the next. A failed one stops the build at that unit. A check that takes longer, such as a build, waits for step 4. The full tests never run here.
 
 ## 4. Prove it
 
@@ -60,7 +60,9 @@ Find the one fact the change relies on, and prove it by running something: a tes
 
 Non-trivial logic leaves one runnable check behind, and you run it.
 
-Checks that do not depend on each other, such as the tests and the linter, run side by side as background commands. Wait for all of them before the close. When some fail, collect every failure, fix them together, rerun only what failed, and then run the full check once more.
+First run the tests that cover the change, with the build and the linter if the project has them. The full tests run once, as the last check, when those pass and nothing more will change.
+
+Checks that do not depend on each other, such as those tests and the linter, run side by side as background commands. Wait for all of them before the close. When some fail, collect every failure, fix them together, and rerun only what failed. If the full tests were what failed, run them once more after that.
 
 If nothing can run, say so, and do not claim the work is done.
 

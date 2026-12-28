@@ -26,6 +26,8 @@ Before dispatching anything, refuse unless all of these hold:
 
 A **fast check** ends in seconds: a type check, or the one test file for the code in hand. A **slow check** is everything else: a build, a full test suite, browser tests. When you do not know, it is slow.
 
+No unit, no agent and no fix runs the full test suite. `verify` runs it once, when everything is done. Until then, run only the tests that cover the code that changed.
+
 Slow checks come at the end of a unit, never in the middle of it. Run every check that decides something through `npx @rizukirr/vibekit check '<command>'`, after committing. It records the exit status with the exact code it ran on, and when the same check already passed on the same code it says so instead of running again. That answer counts as a pass, because the command saw it and not an agent. Use `check --fresh` for a check that depends on something outside git, such as a server or the date. Where the command is missing, run the check plainly.
 
 ## 1. Cut the units
@@ -65,7 +67,7 @@ smallest split: 2 after the guard rule, one for each runtime
 - `owns` is every file the unit may create or change, as paths or a folder. Generated files count. Two units that own the same file need a `needs` path between them, but first ask whether each could own its own file instead.
 - `needs` is `none` or lower unit numbers. Write `none` only when nothing an earlier unit produces is needed.
 - `state` is `todo`, `building` or `done <commit>`.
-- `check` comes last and states what must be true, such as an exit status, a file that exists or an HTTP status. Never a quoted message or a count you predict. Each unit's check must be able to pass with only its `needs` done. Make it the narrowest command that proves this unit, such as its own test files. The full build and the full test suite are `verify`'s, which runs them once for the whole change.
+- `check` comes last and states what must be true, such as an exit status, a file that exists or an HTTP status. Never a quoted message or a count you predict. Each unit's check must be able to pass with only its `needs` done. Make it the narrowest command that proves this unit, such as its own test files. Never the full test suite: that is `verify`'s, like the full build.
 
 Every done check in the contract is covered by at least one unit. Print the list with one line before it, then carry on without waiting:
 
@@ -81,7 +83,7 @@ If the units file already exists, this is a resumed run. Keep every `done` unit,
 
 With more than one unit, unit 0 lands alone before any other starts. It holds what the `first` line names: code the others call, the types and signatures from the contract's `## Shape` with bodies that throw where a later unit fills them in, and the tests for the later units' done checks.
 
-The tests for later units must run and fail because the behaviour is missing, not because an import or a name is wrong. Run them yourself and read the failure. This is the one place a slow check comes early: build the shared part and run its tests in full before anything else starts, because a mistake here breaks every unit after it.
+The tests for later units must run and fail because the behaviour is missing, not because an import or a name is wrong. Run them yourself and read the failure. This is the one place a slow check comes early: build the shared part and run its own tests before anything else starts, because a mistake here breaks every unit after it.
 
 The agents that write the behaviour do not own these tests, so none of them can bend a test to fit its code. With a single unit, or units that share nothing, skip unit 0. Each unit then writes its own tests, and `verify` reads them for honesty.
 
@@ -124,6 +126,7 @@ Each prompt stands alone and carries:
 - Read the code around the unit and follow its patterns. The inside of the unit is the agent's to design. The interfaces in `## Shape` are not.
 - For a unit large enough to have independent parts of its own: how many agents it may start itself, which is the room the wave left over. It commits what those parts share first, gives each its own files, and answers for all of it. Leave this line out when there is no room or the runtime does not let a subagent start others.
 - Change only files in `owns`. When another file has to change, stop and return `blocked` naming it.
+- Never run the full test suite. Run only the tests that cover this unit.
 - Write the whole unit before any slow check. While writing, run only fast checks, and only when their answer changes what you write next.
 - Then commit, and run the unit's check with `npx @rizukirr/vibekit check '<command>'`. When it fails, let it finish and list every failure. Fix them all together, rerun only what failed, commit, and run the check once more. Never rerun a slow check after each single fix.
 - Return in the shape below.

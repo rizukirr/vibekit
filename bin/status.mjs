@@ -31,6 +31,7 @@ export function render({ header, tasks }, { topic, last = '', columns = 100, row
     paint('bold', cut(`yolo: ${clean(topic)} (${clean(header.status)}, ${clean(header.mode ?? 'normal')} mode)`, columns)),
     cut(`[${'#'.repeat(filled)}${'.'.repeat(BAR - filled)}] ${done} of ${tasks.length} done, ${working} working, ${todo} to do${aside ? `, ${aside} set aside` : ''}`, columns),
   ]
+  if ((header['full check'] ?? 'none') !== 'none') lines.push(cut(`full tests: ${clean(header['full check'])}`, columns))
   if (last) lines.push(paint('dim', cut(`last: ${clean(last)}`, columns)))
   if (header.status === 'paused') lines.push(paint('red', cut(`paused: ${clean(header.note)}`, columns)))
 
