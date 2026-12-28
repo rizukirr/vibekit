@@ -80,6 +80,8 @@ In normal mode, check now that `gh auth status` passes and that `origin` is on G
 nohup npx @rizukirr/vibekit yolo --runtime <runtime> --dir <directory> > <directory>/loop.out 2>&1 &
 ```
 
+Then tell the user they can watch it in another terminal, from the repository root: `npx @rizukirr/vibekit status --dir <directory>`. It only reads the run's files.
+
 When the goal gave runs in more than one repository, chain them in one detached shell, each starting only if the one before it exited 0, in the order their tasks wait on each other.
 
 8. Watch the run until it ends, without spending a turn on anything that did not change. Start one background watcher with your runtime's background or monitor tool. It emits a line only when `progress.md` gains a line or the loop process exits, and does its own waiting in the shell. Never check on a timer by taking turns. Show the user the task list once right after the go, then again on each event. Read it from the tasks file, one line per task, marked by its state (a brave task shows its commit, such as `merged 4d7b0bb`), with the new `progress.md` line under it:

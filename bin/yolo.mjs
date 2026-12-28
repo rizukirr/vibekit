@@ -99,7 +99,7 @@ export function setTask(text, n, fields) {
   })
 }
 
-const needs = task => (task.after ?? 'none').split(',').map(Number).filter(Number.isInteger)
+export const needs = task => (task.after ?? 'none').split(',').map(Number).filter(Number.isInteger)
 
 // A task that waits on one that will never land can never be built.
 export function skipBlocked(text) {
